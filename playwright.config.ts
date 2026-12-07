@@ -23,7 +23,7 @@ export default defineConfig({
     },
     {
       name: "mobile-iphone",
-      use: { ...devices["iPhone 13"] }
+      use: { ...devices["iPhone 13"], browserName: "chromium" }
     }
   ],
   webServer: {
