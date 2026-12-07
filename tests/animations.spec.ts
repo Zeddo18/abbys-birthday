@@ -304,7 +304,7 @@ test("letter flap opens and the full personal letter is revealed", async ({ page
     await paper.locator(".letter-paragraph").last().scrollIntoViewIfNeeded();
     await expect(page.getByTestId("music-player")).toBeHidden();
     await expect(paper.locator(".letter-paragraph").last()).toHaveCSS("font-size", "18px");
-    await page.locator("#notes .section-heading").evaluate(element => element.scrollIntoView({ block: "center", behavior: "instant" }));
+    await page.locator("#notes").evaluate(element => element.scrollIntoView({ block: "start", behavior: "instant" }));
     await expect(page.getByTestId("music-player")).toBeVisible();
   }
   await page.locator("#notes").scrollIntoViewIfNeeded();
