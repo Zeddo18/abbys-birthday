@@ -61,6 +61,11 @@ export const birthdayConfig = {
     "Thank you for being part of my life. Here's to seven months of us and all the beautiful memories still waiting for us.",
     "Until the day we finally meet..."
   ],
+  videos: [
+    { id: "memory-aug-01-2026", src: "/videos/memories/memory-aug-01-2026.mp4", label: "A memory from August", caption: "A little moment worth replaying." },
+    { id: "memory-sep-25-2026", src: "/videos/memories/memory-sep-25-2026.mp4", label: "A memory from September", caption: "Keeping this moment close." },
+    { id: "sky-moment-short", src: "/videos/memories/sky-moment-short.mp4", label: "A little Sky moment", caption: "One more adventure together." }
+  ],
   music: {
     title: "Until I Found You",
     artist: "Stephen Sanchez"
