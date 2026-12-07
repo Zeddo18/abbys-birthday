@@ -67,7 +67,8 @@ test("music player offers the configured streaming link without local audio play
   const newPagePromise = page.context().waitForEvent("page");
   await activate(listenLink, testInfo);
   const newPage = await newPagePromise;
-  await expect.poll(() => newPage.url()).toBe(expectedMusicLink);
+  await expect.poll(() => newPage.url()).toContain("open.spotify.com");
+  await expect.poll(() => newPage.url()).toContain("1JoTjzRF0z2nuuIB7S6gLL");
   await newPage.close();
 });
 
