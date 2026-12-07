@@ -31,10 +31,12 @@ export default defineConfig({
     },
     { name: "mobile-webkit", use: { ...devices["iPhone 13"], browserName: "webkit" } }
   ],
+  // Test the same exported files Cloudflare Pages will serve, rather than
+  // Next's development or Node production server.
   webServer: process.env.QA_BASE_URL ? undefined : {
-    command: "npm run start",
+    command: "node scripts/serve-static.mjs",
     url: "http://127.0.0.1:3000",
     reuseExistingServer: !process.env.CI,
-    timeout: 120_000
+    timeout: 30_000
   }
 });
