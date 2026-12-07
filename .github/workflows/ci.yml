@@ -2,7 +2,7 @@ name: Birthday Website CI
 
 on:
   push:
-    branches: [main, fix/animation-experience, qa/final-production]
+    branches: [main, feat/android-birthday-audio, fix/animation-experience, qa/final-production]
   pull_request:
     branches: [main]
 
