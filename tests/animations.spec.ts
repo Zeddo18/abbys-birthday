@@ -50,7 +50,7 @@ async function getAudioPlayCalls(page: Page) {
 }
 
 async function activate(locator: Locator, testInfo: TestInfo) {
-  if (testInfo.project.name.startsWith("mobile-")) {
+  if ((testInfo.project.name.startsWith("mobile-") || testInfo.project.name.includes("android"))) {
     await locator.tap({ force: true });
   } else {
     await locator.click({ force: true });
@@ -93,7 +93,7 @@ test("opening envelope animates before transitioning to the birthday", async ({ 
 test("local MP3 starts synchronously with envelope tap and music controls work", async ({ page }, testInfo) => {
   await enterBirthday(page, testInfo);
 
-  const audioResponse = await page.request.get("/audio/until-i-found-you.mp3");
+  const audioResponse = await page.request.get(new URL("/audio/until-i-found-you.mp3", page.url()).toString());
   expect(audioResponse.status()).toBe(200);
   expect(audioResponse.headers()["content-type"]).toContain("audio/mpeg");
   const audioBytes = await audioResponse.body();
@@ -185,10 +185,16 @@ test("Android Chrome keeps audio controls usable at 360px and 390px", async ({ p
     expect(dimensions.document).toBeLessThanOrEqual(width);
     expect(dimensions.body).toBeLessThanOrEqual(width);
     await expect(page.getByTestId("music-player")).toBeVisible();
+    const toggle = page.getByTestId("music-player-toggle");
+    await toggle.tap();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByTestId("music-status")).toHaveText("Playing");
     const box = await page.getByTestId("music-player").boundingBox();
     expect(box).not.toBeNull();
     expect(box!.x).toBeGreaterThanOrEqual(0);
     expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+    await toggle.tap();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
   }
 
   await page.getByTestId("music-player-toggle").tap();
@@ -211,7 +217,7 @@ test("birthday decorations animate and candles extinguish individually", async (
   for (let index = 1; index <= 5; index += 1) {
     const candle = page.getByTestId("candle-" + index);
     await expect(candle).toBeVisible();
-    if (testInfo.project.name.startsWith("mobile-")) {
+    if ((testInfo.project.name.startsWith("mobile-") || testInfo.project.name.includes("android"))) {
       await candle.tap();
     } else {
       await candle.click();
@@ -254,7 +260,7 @@ test("letter flap opens and the full personal letter is revealed", async ({ page
     const r = element.getBoundingClientRect();
     return element.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
   })).toBe(true);
-  if (testInfo.project.name.startsWith("mobile-")) {
+  if ((testInfo.project.name.startsWith("mobile-") || testInfo.project.name.includes("android"))) {
     await letterToggle.tap();
   } else {
     await letterToggle.click();
@@ -386,7 +392,7 @@ test("gift shakes before opening, bursts confetti, and reveals the final message
 });
 
 test("mobile layouts at 360, 390, and 430 pixels do not overflow horizontally", async ({ page }, testInfo) => {
-  test.skip(!testInfo.project.name.startsWith("mobile-"), "Mobile viewport coverage runs in the touch-enabled project.");
+  test.skip(!(testInfo.project.name.startsWith("mobile-") || testInfo.project.name.includes("android")), "Mobile viewport coverage runs in the touch-enabled project.");
 
   await page.goto("/");
   for (const width of [360, 390, 430]) {
