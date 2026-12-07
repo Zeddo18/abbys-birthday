@@ -79,10 +79,15 @@ test("letter flap opens and the full personal letter is revealed", async ({ page
   const flap = page.getByTestId("letter-flap");
   const before = await flap.evaluate((element) => getComputedStyle(element).transform);
   const letterToggle = page.getByTestId("letter-toggle");
+  await letterToggle.evaluate(element => element.scrollIntoView({block: "center", behavior: "instant"}));
+  await expect.poll(() => letterToggle.evaluate(element => {
+    const r = element.getBoundingClientRect();
+    return element.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+  })).toBe(true);
   if (testInfo.project.name === "mobile-iphone") {
-    await letterToggle.evaluate((element) => (element as HTMLButtonElement).click());
+    await letterToggle.tap();
   } else {
-    await activate(letterToggle, testInfo);
+    await letterToggle.click();
   }
   await expect(page.getByTestId("letter-paper")).toBeVisible();
   await expect(flap).toHaveClass(/letter-flap-open/);
