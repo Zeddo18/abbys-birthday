@@ -807,3 +807,29 @@ body { overflow-x: hidden; }
   .letter-paragraph { font-size: 18px; line-height: 1.85; }
   .letter-signoff { font-size: 17px; }
 }
+
+/* Animation polish: the story stays readable and tap targets stay stable. */
+.motion-offscreen .balloon,
+.motion-offscreen .confetti,
+.motion-offscreen .flame,
+.motion-offscreen .heart-sparkle,
+.motion-offscreen .big-heart svg,
+.motion-offscreen .moon,
+.motion-offscreen .night-star,
+.motion-offscreen .sky-particle,
+.motion-offscreen .connected-stars i,
+.motion-offscreen .connected-stars::before { animation-play-state: paused; }
+.heart-hugged svg { animation: none; }
+.message-bottle, .tiny-note-paper, .confetti, .gift-confetti-piece { will-change: auto; }
+@media (hover: none) and (pointer: coarse) {
+  .music-player { animation: none; }
+  .envelope-button, .polaroid-open, .candle-button, .tiny-note-paper,
+  .big-heart, .gift-box, .note-index-button, .letter-section .button { touch-action: manipulation; }
+  .letter-paper { animation-duration: .3s; }
+  .confetti { animation-duration: 5.5s; }
+  .balloon { animation-duration: 6s; }
+  .sky-particle { animation-duration: 9s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .motion-offscreen * { animation: none !important; }
+}

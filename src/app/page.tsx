@@ -69,6 +69,7 @@ export default function BirthdayPage() {
   const [candles, setCandles] = useState<boolean[]>(Array(candleCount).fill(true));
   const [letterOpen, setLetterOpen] = useState(false);
   const [letterReading, setLetterReading] = useState(false);
+  const [visibleMotionSections, setVisibleMotionSections] = useState<string[]>([]);
   const [activeNote, setActiveNote] = useState<number | null>(null);
   const [discoveredNoteIds, setDiscoveredNoteIds] = useState<number[]>([]);
   const [activeMemory, setActiveMemory] = useState<number | null>(null);
@@ -85,6 +86,35 @@ export default function BirthdayPage() {
   const [volume, setVolume] = useState(0.72);
   const [audioUnavailable, setAudioUnavailable] = useState(false);
   const [playbackBlocked, setPlaybackBlocked] = useState(false);
+
+  // Pause decorative loops outside the viewport; explicit interactions still run.
+  useEffect(() => {
+    const sections = Array.from(document.querySelectorAll<HTMLElement>("main > section[id]"));
+    if (typeof IntersectionObserver === "undefined") {
+      setVisibleMotionSections(sections.map(section => section.id));
+      return;
+    }
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        entry.target.classList.toggle("motion-offscreen", !entry.isIntersecting);
+      }
+      setVisibleMotionSections(previous => {
+        const next = new Set(previous);
+        for (const entry of entries) {
+          const id = (entry.target as HTMLElement).id;
+          if (entry.isIntersecting) next.add(id);
+          else next.delete(id);
+        }
+        return [...next];
+      });
+    }, { rootMargin: "120px 0px", threshold: 0 });
+    sections.forEach(section => observer.observe(section));
+    return () => {
+      observer.disconnect();
+      sections.forEach(section => section.classList.remove("motion-offscreen"));
+    };
+  }, []);
+  const idleMotion = (id: string) => !reducedMotion && visibleMotionSections.includes(id);
 
   // Keep the floating controls from covering the letter on small screens.
   useEffect(() => {
@@ -254,7 +284,7 @@ export default function BirthdayPage() {
     setOpening(true);
     openingTimer.current = window.setTimeout(() => {
       setOpened(true);
-    }, reducedMotion ? 0 : 1050);
+    }, reducedMotion ? 0 : 940);
   };
 
   const toggleMusic = () => {
@@ -380,8 +410,8 @@ export default function BirthdayPage() {
             className="opening-screen"
             key="opening"
             initial={false}
-            exit={{ opacity: 0, scale: 1.035, y: -18 }}
-            transition={{ duration: reducedMotion ? 0 : 0.62, ease: [0.22, 0.8, 0.2, 1] }}
+            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 1.015, y: -8 }}
+            transition={{ duration: reducedMotion ? 0 : 0.46, ease: [0.22, 0.8, 0.2, 1] }}
             aria-label="A birthday surprise for Abby"
             data-testid="opening-screen"
           >
@@ -405,7 +435,7 @@ export default function BirthdayPage() {
                     ? { y: 0, rotate: 0, scale: 1.02 }
                     : reducedMotion
                       ? { y: 0, rotate: 0 }
-                      : { y: [0, -9, 0], rotate: [0, 1.2, 0] }}
+                      : { y: [0, -5, 0], rotate: [0, 0.7, 0] }}
                   transition={opening
                     ? { duration: reducedMotion ? 0 : 0.8, ease: [0.2, 0.8, 0.2, 1] }
                     : { duration: 3.8, repeat: Infinity, ease: "easeInOut" }}
@@ -578,7 +608,7 @@ export default function BirthdayPage() {
                             key="flame"
                             initial={{ opacity: 0, scale: 0.4, y: 5 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
-                            exit={{ opacity: 0, scale: 0.15, y: -12 }}
+                            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.2, y: -8 }}
                             transition={{ duration: reducedMotion ? 0 : 0.28 }}
                           />
                         )}
@@ -604,7 +634,7 @@ export default function BirthdayPage() {
             <p className="wish-instruction">Make a wish! And no cheating by wishing for unlimited shopping. ♡</p>
             <div className="candle-progress" aria-live="polite" data-testid="candle-progress">
               {candles.every((lit) => !lit) ? (
-                <motion.p initial={false} animate={reducedMotion ? {} : { opacity: [0.5, 1], scale: [0.98, 1] }} transition={{ duration: 0.55 }} className="wish-message">
+                <motion.p initial={false} animate={reducedMotion ? {} : { opacity: [0.5, 1], scale: [0.98, 1] }} transition={{ duration: reducedMotion ? 0 : 0.45 }} className="wish-message">
                   {config.birthdayWish}
                 </motion.p>
               ) : (
@@ -635,15 +665,15 @@ export default function BirthdayPage() {
                 key={memory.id}
                 data-reveal="photo"
                 data-testid={"memory-" + (index + 1)}
-                style={{ transitionDelay: reducedMotion ? "0ms" : index * 85 + "ms" }}
+                style={{ transitionDelay: reducedMotion ? "0ms" : Math.min(index, 3) * 40 + "ms" }}
               >
                 <motion.button
                   type="button"
                   className="polaroid-open"
                   onClick={() => setActiveMemory(index)}
-                  whileHover={reducedMotion ? {} : { scale: 1.035, rotate: 0, y: -5 }}
-                  whileTap={reducedMotion ? {} : { scale: 0.96 }}
-                  transition={{ duration: reducedMotion ? 0 : 0.2 }}
+                  whileHover={reducedMotion ? {} : { scale: 1.02, rotate: 0, y: -2 }}
+                  whileTap={reducedMotion ? {} : { scale: 0.985 }}
+                  transition={{ duration: reducedMotion ? 0 : 0.16 }}
                   aria-label={"Open scrapbook memory: " + memory.label}
                   data-testid="memory-open"
                 >
@@ -749,12 +779,12 @@ export default function BirthdayPage() {
               ? reducedMotion
                 ? { rotate: 0, x: 0, y: 0 }
                 : { rotate: [0, -12, 10, -9, 7, -4, 0], x: [0, -8, 7, -6, 4, -2, 0], y: [0, -3, 2, -2, 1, 0, 0] }
-              : reducedMotion
+              : !idleMotion("notes")
                 ? { rotate: 0, x: 0, y: 0 }
-                : { y: [0, -12, 0], rotate: [0, 2.5, 0] }}
+                : { y: [0, -4, 0], rotate: [0, 1, 0] }}
             transition={bottleShaking
               ? { duration: reducedMotion ? 0 : 0.88, ease: "easeInOut" }
-              : { duration: 4.2, repeat: reducedMotion ? 0 : Infinity, ease: "easeInOut" }}
+              : { duration: idleMotion("notes") ? 4.2 : 0, repeat: idleMotion("notes") ? Infinity : 0, ease: "easeInOut" }}
             data-shaking={bottleShaking ? "true" : "false"}
             data-reveal
             data-testid="message-bottle"
@@ -782,14 +812,12 @@ export default function BirthdayPage() {
                           y: [0, index % 2 === 0 ? -9 : 9, index % 2 === 0 ? 7 : -7, 0],
                           rotate: [notePositions[index].rotate, notePositions[index].rotate + 18, notePositions[index].rotate - 14, notePositions[index].rotate]
                         }
-                    : reducedMotion
-                      ? { x: 0, y: 0, rotate: notePositions[index].rotate }
-                      : { y: [0, index % 2 === 0 ? -6 : 6, 0] }}
+                    : { x: 0, y: 0, rotate: notePositions[index].rotate }}
                   transition={bottleShaking
                     ? { duration: reducedMotion ? 0 : 0.88, ease: "easeInOut" }
-                    : { duration: 2.5 + index * 0.12, repeat: reducedMotion ? 0 : Infinity, delay: index * 0.08, ease: "easeInOut" }}
+                    : { duration: reducedMotion ? 0 : 0.16, ease: "easeOut" }}
                   onClick={() => revealNote(index)}
-                  whileTap={reducedMotion ? {} : { scale: 1.16 }}
+                  whileTap={reducedMotion ? {} : { scale: 1.05 }}
                   aria-label={"Open note " + note.id + ": " + note.title}
                   data-testid={"bottle-note-" + note.id}
                 >
@@ -851,11 +879,11 @@ export default function BirthdayPage() {
               onClick={handleHug}
               whileTap={reducedMotion ? {} : { scale: 0.88 }}
               animate={hugged
-                ? { scale: [1, 1.17, 1], rotate: [0, -4, 4, 0] }
-                : reducedMotion
+                ? { scale: [1, 1.1, 1], rotate: [0, -2, 2, 0] }
+                : !idleMotion("hug")
                   ? { scale: 1 }
-                  : { scale: [1, 1.045, 1] }}
-              transition={{ duration: hugged ? (reducedMotion ? 0 : 0.72) : 1.8, repeat: hugged || reducedMotion ? 0 : Infinity, ease: "easeInOut" }}
+                  : { scale: [1, 1.025, 1] }}
+              transition={{ duration: hugged ? (reducedMotion ? 0 : 0.72) : idleMotion("hug") ? 1.8 : 0, repeat: hugged || !idleMotion("hug") ? 0 : Infinity, ease: "easeInOut" }}
               aria-label="Tap to receive a virtual hug"
               data-testid="hug-heart"
             >
@@ -916,10 +944,10 @@ export default function BirthdayPage() {
             onClick={handleGiftOpen}
             animate={giftOpened
               ? { y: 0 }
-              : reducedMotion
+              : !idleMotion("final") || giftShaking
                 ? { y: 0 }
-                : { y: [0, -5, 0] }}
-            transition={{ duration: giftOpened || reducedMotion ? 0 : 2.8, repeat: giftOpened || reducedMotion ? 0 : Infinity, ease: "easeInOut" }}
+                : { y: [0, -3, 0] }}
+            transition={{ duration: giftOpened || giftShaking || !idleMotion("final") ? 0 : 2.8, repeat: giftOpened || giftShaking || !idleMotion("final") ? 0 : Infinity, ease: "easeInOut" }}
             aria-label={giftOpened ? "Birthday gift opened" : giftShaking ? "Opening birthday gift" : "Open the final birthday gift"}
             disabled={giftOpened || giftShaking}
             data-testid="gift-box"
@@ -993,9 +1021,10 @@ export default function BirthdayPage() {
               role="dialog"
               aria-modal="true"
               aria-labelledby="note-modal-title"
-              initial={{ opacity: 0, y: 25, scale: 0.92 }}
+              initial={reducedMotion ? false : { opacity: 0, y: 12, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 15, scale: 0.96 }}
+              exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 6, scale: 0.98 }}
+              transition={{ duration: reducedMotion ? 0 : 0.22, ease: "easeOut" }}
               onClick={(event) => event.stopPropagation()}
               style={{ backgroundColor: currentNote.color }}
               data-testid="note-dialog"
@@ -1030,10 +1059,10 @@ export default function BirthdayPage() {
               role="dialog"
               aria-modal="true"
               aria-labelledby="photo-lightbox-title"
-              initial={{ opacity: 0, y: 24, scale: 0.92, rotate: -1.5 }}
+              initial={reducedMotion ? false : { opacity: 0, y: 12, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1, rotate: 0 }}
-              exit={{ opacity: 0, y: 14, scale: 0.96 }}
-              transition={{ duration: reducedMotion ? 0 : 0.38 }}
+              exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 6, scale: 0.98 }}
+              transition={{ duration: reducedMotion ? 0 : 0.24, ease: "easeOut" }}
               onClick={(event) => event.stopPropagation()}
             >
               <button className="modal-close" onClick={() => setActiveMemory(null)} aria-label="Close photo" data-testid="photo-lightbox-close"><X size={19} /></button>
