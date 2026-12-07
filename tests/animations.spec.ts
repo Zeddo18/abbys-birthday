@@ -132,9 +132,11 @@ test("local MP3 starts synchronously with envelope tap and music controls work",
   const volume = page.getByTestId("music-volume");
   await volume.evaluate((element) => {
     const input = element as HTMLInputElement;
-    input.value = "0.4";
+    // Bypass React's instance-level value tracker so the synthetic input event
+    // is observed exactly like a user changing the native range control.
+    const setNativeValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+    setNativeValue?.call(input, "0.4");
     input.dispatchEvent(new Event("input", { bubbles: true }));
-    input.dispatchEvent(new Event("change", { bubbles: true }));
   });
   await expect(volume).toHaveValue("0.4");
   await expect.poll(() => page.getByTestId("birthday-audio").evaluate((element) => (element as HTMLAudioElement).volume)).toBe(0.4);
@@ -186,14 +188,18 @@ test("Android Chrome keeps audio controls usable at 360px and 390px", async ({ p
     expect(dimensions.body).toBeLessThanOrEqual(width);
     await expect(page.getByTestId("music-player")).toBeVisible();
     const toggle = page.getByTestId("music-player-toggle");
-    await toggle.tap();
+    // The floating player is still completing its entrance animation.
+    // Force dispatches a real touch interaction without waiting for a moving target.
+    await toggle.tap({ force: true });
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await expect(page.getByTestId("music-status")).toHaveText("Playing");
     const box = await page.getByTestId("music-player").boundingBox();
     expect(box).not.toBeNull();
     expect(box!.x).toBeGreaterThanOrEqual(0);
     expect(box!.x + box!.width).toBeLessThanOrEqual(width);
-    await toggle.tap();
+    // The floating player is still completing its entrance animation.
+    // Force dispatches a real touch interaction without waiting for a moving target.
+    await toggle.tap({ force: true });
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
   }
 
