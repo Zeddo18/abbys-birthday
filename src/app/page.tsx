@@ -99,7 +99,7 @@ export default function BirthdayPage() {
       setLetterReading(bounds.top < window.innerHeight && bounds.bottom > 0);
     };
     update();
-    if (!("IntersectionObserver" in window)) {
+    if (typeof IntersectionObserver === "undefined") {
       window.addEventListener("scroll", update, { passive: true });
       window.addEventListener("resize", update);
       return () => {
