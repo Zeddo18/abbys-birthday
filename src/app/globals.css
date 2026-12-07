@@ -634,3 +634,30 @@ body { overflow-x: hidden; }
   .letter-section .button { scroll-margin-bottom: 100px; touch-action: manipulation; }
   .letter-section .letter-envelope { min-height: 260px; }
 }
+
+/* Content must never depend on a reveal animation completing. */
+.motion-ready [data-reveal] { opacity: 1; transform: none; }
+.motion-ready [data-reveal].is-visible { opacity: 1; }
+.letter-envelope { perspective: none; isolation: isolate; }
+.letter-envelope.letter-is-open { min-height: 0; background: transparent; box-shadow: none; padding: 0; }
+.letter-is-open .letter-envelope-back { display: none; }
+.letter-paper { min-height: 0; opacity: 1; visibility: visible; transform: none; animation: paper-settle .45s ease-out both; }
+@keyframes paper-settle { from { translate: 0 12px; } to { translate: 0 0; } }
+.polaroid-grid[hidden] { display: none; }
+.music-player { left: auto; right: max(8px, env(safe-area-inset-right)); bottom: max(8px, env(safe-area-inset-bottom)); width: auto; min-height: 44px; padding: 4px; gap: 6px; }
+.music-expand { display: grid; place-items: center; width: 44px; height: 44px; border: none; border-radius: 50%; background: var(--olive); color: var(--cream); }
+.music-collapsed { border-radius: 50%; }
+.music-expanded { max-width: calc(100vw - 16px); }
+.music-expanded .music-copy { max-width: 120px; }
+.music-main, .music-mute { width: 44px; height: 44px; }
+@media (max-width: 760px) {
+  .birthday-section, .notes-section, .meeting-section, .final-section { min-height: 0; }
+  .birthday-section { padding: 70px 0 90px; }
+  .memories-section, .letter-section, .notes-section, .hug-section, .meeting-section, .final-section { padding: 58px 0 68px; }
+  .letter-section .letter-envelope { min-height: 230px; }
+  .letter-section .letter-envelope.letter-is-open { min-height: 0; }
+  .letter-paragraph { font-size: 15px; line-height: 1.85; }
+  .section-inner { max-width: 100%; }
+  .site-shell { padding-bottom: env(safe-area-inset-bottom); }
+}
+@media (prefers-reduced-motion: reduce) { .letter-paper { animation: none; } }

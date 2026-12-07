@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type TestInfo } from "@playwright/test";
 
 async function activate(locator: Locator, testInfo: TestInfo) {
-  if (testInfo.project.name === "mobile-iphone") {
+  if (testInfo.project.name.startsWith("mobile-")) {
     await locator.tap({ force: true });
   } else {
     await locator.click({ force: true });
@@ -63,13 +63,20 @@ test("scrapbook cards reveal in view and open a closable lightbox", async ({ pag
   await enterBirthday(page, testInfo);
   await page.locator("#memories").scrollIntoViewIfNeeded();
 
-  const firstCard = page.getByTestId("memory-1");
-  await expect(firstCard).toHaveClass(/is-visible/);
-  await activate(page.getByTestId("memory-open").first(), testInfo);
-  await expect(page.getByTestId("photo-lightbox")).toBeVisible();
-  await expect(page.getByRole("dialog")).toContainText("A favorite moment");
-  await activate(page.getByTestId("photo-lightbox-close"), testInfo);
-  await expect(page.getByTestId("photo-lightbox")).toHaveCount(0);
+  const cards = page.getByTestId("memory-open");
+  if (await cards.count() === 0) {
+    await expect(page.locator(".polaroid-grid")).toBeHidden();
+    await expect(page.locator(".photo-placeholder")).toHaveCount(0);
+    await expect(page.locator("#memories")).not.toContainText("src/config");
+  } else {
+    const firstCard = page.locator(".polaroid").first();
+    await expect(firstCard).toHaveClass(/is-visible/);
+    await activate(cards.first(), testInfo);
+    await expect(page.getByTestId("photo-lightbox")).toBeVisible();
+    await expect(page.getByRole("dialog").locator("img")).toBeVisible();
+    await activate(page.getByTestId("photo-lightbox-close"), testInfo);
+    await expect(page.getByTestId("photo-lightbox")).toHaveCount(0);
+  }
 });
 
 test("letter flap opens and the full personal letter is revealed", async ({ page }, testInfo) => {
@@ -84,7 +91,7 @@ test("letter flap opens and the full personal letter is revealed", async ({ page
     const r = element.getBoundingClientRect();
     return element.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
   })).toBe(true);
-  if (testInfo.project.name === "mobile-iphone") {
+  if (testInfo.project.name.startsWith("mobile-")) {
     await letterToggle.tap();
   } else {
     await letterToggle.click();
@@ -93,6 +100,20 @@ test("letter flap opens and the full personal letter is revealed", async ({ page
   await expect(flap).toHaveClass(/letter-flap-open/);
   await expect(page.getByTestId("letter-paper")).toContainText("we haven't met in person yet");
   await expect.poll(() => flap.evaluate((element) => getComputedStyle(element).transform)).not.toBe(before);
+  await page.waitForTimeout(1800);
+  const paper = page.getByTestId("letter-paper");
+  await expect(paper).toBeVisible();
+  await expect(paper).toHaveCSS("opacity", "1");
+  for (const paragraph of await paper.locator(".letter-paragraph").all()) {
+    await paragraph.scrollIntoViewIfNeeded();
+    await expect(paragraph).toBeInViewport();
+    await expect(paragraph).toHaveCSS("opacity", "1");
+    await expect(paragraph).not.toBeEmpty();
+    expect(await paragraph.evaluate(el => { const r=el.getBoundingClientRect(); const hit=document.elementFromPoint(r.left+r.width/2,Math.max(1,Math.min(innerHeight-1,r.top+r.height/2))); return hit===el || el.contains(hit); })).toBe(true);
+  }
+  await page.locator("#notes").scrollIntoViewIfNeeded();
+  await paper.locator(".letter-dear").scrollIntoViewIfNeeded();
+  await expect(paper.locator(".letter-dear")).toBeInViewport();
 });
 
 test("message bottle visibly shakes, moves its notes, and reveals a note", async ({ page }, testInfo) => {
@@ -148,7 +169,7 @@ test("gift shakes before opening, bursts confetti, and reveals the final message
 });
 
 test("mobile layouts at 360, 390, and 430 pixels do not overflow horizontally", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile-iphone", "Mobile viewport coverage runs in the touch-enabled project.");
+  test.skip(!testInfo.project.name.startsWith("mobile-"), "Mobile viewport coverage runs in the touch-enabled project.");
 
   await page.goto("/");
   for (const width of [360, 390, 430]) {

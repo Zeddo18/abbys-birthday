@@ -64,6 +64,7 @@ export default function BirthdayPage() {
   const [giftShaking, setGiftShaking] = useState(false);
   const [giftOpened, setGiftOpened] = useState(false);
   const [giftBurst, setGiftBurst] = useState(0);
+  const [musicExpanded, setMusicExpanded] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(false);
   const [audioUnavailable, setAudioUnavailable] = useState(false);
@@ -137,7 +138,7 @@ export default function BirthdayPage() {
     audio.muted = muted;
     audio.play().then(() => setPlaying(true)).catch(() => {
       setPlaying(false);
-      setAudioUnavailable(true);
+      if (audio.error) setAudioUnavailable(true);
     });
   };
 
@@ -157,7 +158,7 @@ export default function BirthdayPage() {
       audio.muted = muted;
       audio.play().then(() => setPlaying(true)).catch(() => {
         setPlaying(false);
-        setAudioUnavailable(true);
+        if (audio.error) setAudioUnavailable(true);
       });
     } else {
       audio.pause();
@@ -178,7 +179,7 @@ export default function BirthdayPage() {
   const shakeBottle = () => {
     if (bottleTimer.current !== null) window.clearTimeout(bottleTimer.current);
     setBottleShaking(true);
-    const choice = Math.floor(Math.random() * config.bottleNotes.length);
+    const choice = (() => { const available = config.bottleNotes.map((note, index) => note.id === 5 && note.title === "A memory to add" ? -1 : index).filter(index => index >= 0); return available[Math.floor(Math.random() * available.length)]; })();
     bottleTimer.current = window.setTimeout(() => {
       setBottleShaking(false);
       setActiveNote(choice);
@@ -215,7 +216,7 @@ export default function BirthdayPage() {
         src={config.music.src}
         preload="none"
         loop
-        onPlay={() => setPlaying(true)}
+        onPlaying={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
         onError={() => {
           setAudioUnavailable(true);
@@ -296,19 +297,21 @@ export default function BirthdayPage() {
         )}
       </AnimatePresence>
 
-      {opened && (
-        <div className="music-player" role="group" aria-label="Background music controls">
+      {opened && !audioUnavailable && (
+        <div className={"music-player " + (musicExpanded ? "music-expanded" : "music-collapsed")} role="group" aria-label="Background music controls">
+          <button className="music-expand" onClick={() => setMusicExpanded(v => !v)} aria-expanded={musicExpanded} aria-label={musicExpanded ? "Collapse music controls" : "Expand music controls"}><Music2 size={19} /></button>
+          {musicExpanded && <>
           <button className="music-main" onClick={toggleMusic} aria-label={playing ? "Pause music" : "Play music"} disabled={audioUnavailable}>
             {playing ? <Pause size={17} fill="currentColor" /> : <Play size={17} fill="currentColor" />}
           </button>
           <div className="music-copy">
             <span className="music-title">{config.music.title}</span>
-            <span className="music-artist">{audioUnavailable ? "Add your audio file to enable music" : config.music.artist}</span>
+            <span className="music-artist">{config.music.artist}</span>
           </div>
           <button className="music-mute" onClick={toggleMute} aria-label={muted ? "Unmute music" : "Mute music"} disabled={audioUnavailable}>
             {muted ? <VolumeX size={17} /> : <Volume2 size={17} />}
           </button>
-          <span className="music-note"><Music2 size={14} /></span>
+          </>}
         </div>
       )}
 
@@ -397,8 +400,8 @@ export default function BirthdayPage() {
             <h2>{config.relationshipHeading} <span className="heading-heart">♡</span></h2>
             <p>{config.relationshipIntro}</p>
           </div>
-          <div className="polaroid-grid">
-            {config.gallery.map((memory, index) => (
+          <div className="polaroid-grid" hidden={!config.gallery.some(memory => Boolean(memory.image))}>
+            {config.gallery.map((memory, index) => memory.image ? (
               <figure
                 className={"polaroid polaroid-" + (index + 1)}
                 key={memory.id}
@@ -435,9 +438,8 @@ export default function BirthdayPage() {
                 </motion.button>
                 <span className="tape" aria-hidden="true" />
               </figure>
-            ))}
+            ) : null)}
           </div>
-          <p className="gallery-note" data-reveal><Sparkles size={15} /> Your real photos and screenshots can be added in <code>src/config/birthday.ts</code>.</p>
           <button className="button button-olive" onClick={() => scrollTo("letter")}>A letter for you <ArrowDown size={16} /></button>
         </div>
       </section>
@@ -449,52 +451,25 @@ export default function BirthdayPage() {
             <h2>{config.letterHeading}</h2>
             <p>A little letter, tucked inside just for you.</p>
           </div>
-          <div className={"letter-envelope " + (letterOpen ? "letter-is-open" : "")} data-reveal data-testid="letter-envelope">
+          <div className={"letter-envelope " + (letterOpen ? "letter-is-open" : "")} data-testid="letter-envelope">
             <div className="letter-envelope-back" />
-            <AnimatePresence mode="wait" initial={false}>
-              {letterOpen ? (
-                <motion.article
-                  key="letter"
-                  className="letter-paper"
-                  initial={{ opacity: 0, y: 52, scale: 0.97, rotateX: -5 }}
-                  animate={{ opacity: 1, y: 0, scale: 1, rotateX: 0 }}
-                  exit={{ opacity: 0, y: 18, scale: 0.98 }}
-                  transition={{ duration: reducedMotion ? 0 : 0.72, ease: [0.2, 0.8, 0.2, 1] }}
-                  data-testid="letter-paper"
-                >
-                  <span className="letter-stamp">♡</span>
-                  <p className="letter-dear">Dear {config.herName},</p>
-                  {config.letterParagraphs.map((paragraph, paragraphIndex) => (
-                    <p className="letter-paragraph" key={paragraphIndex}>
-                      <span className="sr-only">{paragraph}</span>
-                      <span aria-hidden="true">
-                        {paragraph.split(/(\s+)/).map((word, wordIndex) => (
-                          <motion.span
-                            key={wordIndex}
-                            initial={reducedMotion ? false : { opacity: 0, y: 3 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{
-                              duration: reducedMotion ? 0 : 0.18,
-                              delay: reducedMotion ? 0 : paragraphIndex * 0.24 + wordIndex * 0.012
-                            }}
-                          >
-                            {word}
-                          </motion.span>
-                        ))}
-                      </span>
-                    </p>
-                  ))}
-                  <p className="letter-signoff">{config.letterClosing}<br />With love,<br /><span>{config.myName} ♡</span></p>
-                  <div className="letter-flower">✿</div>
-                </motion.article>
-              ) : (
-                <motion.div key="closed" className="letter-cover" initial={false} exit={{ opacity: 0, y: -12 }} transition={{ duration: reducedMotion ? 0 : 0.24 }}>
-                  <Mail size={35} strokeWidth={1.2} />
-                  <span>A letter for {config.herName}</span>
-                  <span className="letter-cover-heart">♡</span>
-                </motion.div>
-              )}
-            </AnimatePresence>
+            {letterOpen ? (
+              <article className="letter-paper" data-testid="letter-paper">
+                <span className="letter-stamp">♡</span>
+                <p className="letter-dear">Dear {config.herName},</p>
+                {config.letterParagraphs.map((paragraph, index) => (
+                  <p className="letter-paragraph" key={index}>{paragraph}</p>
+                ))}
+                <p className="letter-signoff">{config.letterClosing}<br />With love,{!config.myName.startsWith("[") && <><br /><span>{config.myName} ♡</span></>}</p>
+                <div className="letter-flower">✿</div>
+              </article>
+            ) : (
+              <div className="letter-cover">
+                <Mail size={35} strokeWidth={1.2} />
+                <span>A letter for {config.herName}</span>
+                <span className="letter-cover-heart">♡</span>
+              </div>
+            )}
             <motion.div
               className={"letter-flap " + (letterOpen ? "letter-flap-open" : "")}
               animate={{ rotateX: letterOpen ? -180 : 0 }}
@@ -526,7 +501,7 @@ export default function BirthdayPage() {
                 : { rotate: [0, -12, 10, -9, 7, -4, 0], x: [0, -8, 7, -6, 4, -2, 0], y: [0, -3, 2, -2, 1, 0, 0] }
               : reducedMotion
                 ? { rotate: 0, x: 0, y: 0 }
-                : { y: [0, -7, 0], rotate: [0, 1.1, 0] }}
+                : { y: [0, -12, 0], rotate: [0, 2.5, 0] }}
             transition={bottleShaking
               ? { duration: reducedMotion ? 0 : 0.88, ease: "easeInOut" }
               : { duration: 4.2, repeat: reducedMotion ? 0 : Infinity, ease: "easeInOut" }}
@@ -538,7 +513,7 @@ export default function BirthdayPage() {
             <div className="bottle-lip" />
             <div className="bottle-body">
               <div className="bottle-shine" />
-              {config.bottleNotes.map((note, index) => (
+              {config.bottleNotes.map((note, index) => note.id === 5 && note.title === "A memory to add" ? null : (
                 <motion.button
                   type="button"
                   className="tiny-note-paper"
@@ -559,7 +534,7 @@ export default function BirthdayPage() {
                         }
                     : reducedMotion
                       ? { x: 0, y: 0, rotate: notePositions[index].rotate }
-                      : { y: [0, index % 2 === 0 ? -3 : 3, 0] }}
+                      : { y: [0, index % 2 === 0 ? -6 : 6, 0] }}
                   transition={bottleShaking
                     ? { duration: reducedMotion ? 0 : 0.88, ease: "easeInOut" }
                     : { duration: 2.5 + index * 0.12, repeat: reducedMotion ? 0 : Infinity, delay: index * 0.08, ease: "easeInOut" }}
@@ -578,9 +553,9 @@ export default function BirthdayPage() {
           <button className="button button-olive shake-button" onClick={shakeBottle} data-testid="shake-bottle">
             <Sparkles size={17} /> Shake the bottle
           </button>
-          <p className="discover-count">8 little notes, all waiting to be found ♡</p>
-          <div className="note-index" aria-label="All eight notes">
-            {config.bottleNotes.map((note, index) => (
+          <p className="discover-count">{config.bottleNotes.filter(note => !(note.id === 5 && note.title === "A memory to add")).length} little notes, all waiting to be found ♡</p>
+          <div className="note-index" aria-label="All little notes">
+            {config.bottleNotes.map((note, index) => note.id === 5 && note.title === "A memory to add" ? null : (
               <button key={note.id} onClick={() => setActiveNote(index)} className="note-index-button" aria-label={"Discover note " + note.id}>
                 {note.symbol}
               </button>
@@ -775,7 +750,7 @@ export default function BirthdayPage() {
               <h3 id="note-modal-title">{currentNote.title}</h3>
               <p>{currentNote.message}</p>
               <div className="modal-actions">
-                <button className="button button-olive" onClick={() => setActiveNote((activeNote! + 1) % config.bottleNotes.length)}>Another little note</button>
+                <button className="button button-olive" onClick={() => setActiveNote(() => { let next = (activeNote! + 1) % config.bottleNotes.length; if (config.bottleNotes[next].id === 5 && config.bottleNotes[next].title === "A memory to add") next = (next + 1) % config.bottleNotes.length; return next; })}>Another little note</button>
                 <button className="modal-done" onClick={() => setActiveNote(null)}>Close ♡</button>
               </div>
             </motion.article>
