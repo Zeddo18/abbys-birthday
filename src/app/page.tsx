@@ -263,6 +263,7 @@ export default function BirthdayPage() {
                   <span className="envelope-back" />
                   <motion.span
                     className="envelope-letter"
+                    style={{ zIndex: opening ? 6 : 2 }}
                     animate={opening ? { y: -132, scale: 1.04, opacity: 1 } : { y: 0, scale: 1, opacity: 1 }}
                     transition={{ duration: reducedMotion ? 0 : 0.82, delay: reducedMotion ? 0 : 0.08, ease: [0.2, 0.8, 0.2, 1] }}
                     data-testid="envelope-letter"
