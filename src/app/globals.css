@@ -643,7 +643,8 @@ body { overflow-x: hidden; }
 @keyframes paper-settle { from { translate: 0 12px; } to { translate: 0 0; } }
 .polaroid-grid[hidden] { display: none; }
 @media (max-width: 600px) {
-  .music-player { right: max(8px, env(safe-area-inset-right)); bottom: max(8px, env(safe-area-inset-bottom)); max-width: calc(100vw - 16px); }
+  /* Keep the fixed music controls stationary on touch screens for reliable tapping. */
+  .music-player { right: max(8px, env(safe-area-inset-right)); bottom: max(8px, env(safe-area-inset-bottom)); max-width: calc(100vw - 16px); animation: none; }
   .music-details { gap: 7px; }
   .music-copy { max-width: 104px; flex-basis: 104px; }
   .music-title { font-size: 11px; }
