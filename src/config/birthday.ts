@@ -57,7 +57,7 @@ export const birthdayConfig = {
     "Sending you the biggest virtual hug, Abby. Imagine it lasting a little longer than usual. Happy birthday. ♡",
   meetHeading: "Until We Finally Meet",
   meetMessage:
-    "Somewhere ahead of us is a day when the distance becomes a little story we tell. No countdown and no made-up date — just something lovely to look forward to, one day at a time.",
+    "Somewhere ahead of us is a day when the distance becomes a little story we tell. No countdown and no made-up date just something lovely to look forward to, one day at a time.",
   finalHeading: "Wait, Abby... one last thing!",
   finalMessage: [
     "Happy Birthday, Abby! ♡",
