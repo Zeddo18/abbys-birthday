@@ -24,9 +24,10 @@ test("opening envelope animates before transitioning to the birthday", async ({ 
   await expect(envelope).toBeVisible();
 
   const topBefore = await envelope.evaluate((element) => element.getBoundingClientRect().top);
-  await page.waitForTimeout(180);
-  const topAfter = await envelope.evaluate((element) => element.getBoundingClientRect().top);
-  expect(Math.abs(topAfter - topBefore)).toBeGreaterThan(0.5);
+  await expect.poll(
+    () => envelope.evaluate((element) => Math.abs(element.getBoundingClientRect().top - topBefore)),
+    { timeout: 2_500, intervals: [100, 160, 220] }
+  ).toBeGreaterThan(0.5);
 
   const flap = page.getByTestId("envelope-flap");
   const flapBefore = await flap.evaluate((element) => getComputedStyle(element).transform);

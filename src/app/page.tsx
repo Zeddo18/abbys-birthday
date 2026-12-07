@@ -134,10 +134,17 @@ export default function BirthdayPage() {
   };
 
   const scrollToBirthday = () => {
-    const birthday = document.getElementById("birthday");
-    if (!birthday) return;
-    const top = Math.max(0, Math.round(birthday.getBoundingClientRect().top + window.scrollY));
-    window.scrollTo({ top, behavior: reducedMotion ? "auto" : "smooth" });
+    // AnimatePresence calls onExitComplete before the exiting node has fully
+    // released its layout space in Safari/WebKit. Wait two frames so the
+    // birthday section has reflowed to the top before measuring the target.
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        const birthday = document.getElementById("birthday");
+        if (!birthday) return;
+        const top = Math.max(0, Math.round(birthday.getBoundingClientRect().top + window.scrollY));
+        window.scrollTo({ top, behavior: reducedMotion ? "auto" : "smooth" });
+      });
+    });
   };
 
   const startMusic = () => {
