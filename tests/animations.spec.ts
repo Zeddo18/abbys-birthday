@@ -185,6 +185,8 @@ test("bottle discovers every configured note before repeating and keeps individu
   await activate(page.getByRole("button", { name: "Another little note" }), testInfo);
   await expect(page.getByTestId("note-dialog")).toBeVisible();
   await expect(count).toHaveText("8 of 8 notes discovered ♡");
+  await activate(page.getByRole("button", { name: "Close ♡" }), testInfo);
+  await expect(page.getByTestId("note-dialog")).toHaveCount(0);
   await activate(indexButtons.nth(2), testInfo);
   await expect(indexButtons.nth(2)).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("dialog").locator("h3")).toHaveText("Us, in one sentence");
