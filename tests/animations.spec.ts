@@ -284,7 +284,9 @@ test("letter flap opens and the full personal letter is revealed", async ({ page
   }
   await expect(page.getByTestId("letter-paper")).toBeVisible();
   await expect(flap).toHaveClass(/letter-flap-open/);
-  await expect(page.getByTestId("letter-paper")).toContainText("we haven't met in person yet");
+  await expect(page.getByTestId("letter-paper")).toContainText("I know courting you comes with the responsibility");
+  await expect(page.getByTestId("letter-paper").locator(".letter-paragraph")).toHaveCount(9);
+  await expect(page.getByTestId("letter-paper").locator(".letter-paragraph").last()).toHaveText("Happy birthday once again, Abby. I'm genuinely thankful and blessed that our paths crossed. I'm glad it's you.");
   await expect(page.getByTestId("letter-signature")).toHaveText("Zeddo ♡");
   await expect.poll(() => flap.evaluate((element) => getComputedStyle(element).transform)).not.toBe(before);
   await page.waitForTimeout(1800);
@@ -297,6 +299,13 @@ test("letter flap opens and the full personal letter is revealed", async ({ page
     await expect(paragraph).toHaveCSS("opacity", "1");
     await expect(paragraph).not.toBeEmpty();
     expect(await paragraph.evaluate(el => { const r=el.getBoundingClientRect(); const hit=document.elementFromPoint(r.left+r.width/2,Math.max(1,Math.min(innerHeight-1,r.top+r.height/2))); return hit===el || el.contains(hit); })).toBe(true);
+  }
+  if (await page.evaluate(() => window.innerWidth <= 760)) {
+    await paper.locator(".letter-paragraph").last().scrollIntoViewIfNeeded();
+    await expect(page.getByTestId("music-player")).toBeHidden();
+    await expect(paper.locator(".letter-paragraph").last()).toHaveCSS("font-size", "18px");
+    await page.locator("#notes .section-heading").evaluate(element => element.scrollIntoView({ block: "center", behavior: "instant" }));
+    await expect(page.getByTestId("music-player")).toBeVisible();
   }
   await page.locator("#notes").scrollIntoViewIfNeeded();
   await paper.locator(".letter-dear").scrollIntoViewIfNeeded();

@@ -68,6 +68,7 @@ export default function BirthdayPage() {
   const [opened, setOpened] = useState(false);
   const [candles, setCandles] = useState<boolean[]>(Array(candleCount).fill(true));
   const [letterOpen, setLetterOpen] = useState(false);
+  const [letterReading, setLetterReading] = useState(false);
   const [activeNote, setActiveNote] = useState<number | null>(null);
   const [discoveredNoteIds, setDiscoveredNoteIds] = useState<number[]>([]);
   const [activeMemory, setActiveMemory] = useState<number | null>(null);
@@ -84,6 +85,32 @@ export default function BirthdayPage() {
   const [volume, setVolume] = useState(0.72);
   const [audioUnavailable, setAudioUnavailable] = useState(false);
   const [playbackBlocked, setPlaybackBlocked] = useState(false);
+
+  // Keep the floating controls from covering the letter on small screens.
+  useEffect(() => {
+    if (!letterOpen) {
+      setLetterReading(false);
+      return;
+    }
+    const paper = document.querySelector<HTMLElement>('[data-testid="letter-paper"]');
+    if (!paper) return;
+    const update = () => {
+      const bounds = paper.getBoundingClientRect();
+      setLetterReading(bounds.top < window.innerHeight && bounds.bottom > 0);
+    };
+    update();
+    if (!("IntersectionObserver" in window)) {
+      window.addEventListener("scroll", update, { passive: true });
+      window.addEventListener("resize", update);
+      return () => {
+        window.removeEventListener("scroll", update);
+        window.removeEventListener("resize", update);
+      };
+    }
+    const observer = new IntersectionObserver(([entry]) => setLetterReading(entry.isIntersecting));
+    observer.observe(paper);
+    return () => observer.disconnect();
+  }, [letterOpen]);
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -422,7 +449,7 @@ export default function BirthdayPage() {
 
       {opened && (
         <motion.div
-          className={"music-player " + (musicExpanded ? "music-expanded" : "music-collapsed")}
+          className={"music-player " + (musicExpanded ? "music-expanded" : "music-collapsed") + (letterReading ? " music-letter-reading" : "")}
           role="group"
           aria-label="Birthday music player"
           data-testid="music-player"

@@ -799,3 +799,11 @@ body { overflow-x: hidden; }
   .music-controls { gap: 3px; }
   .music-volume { width: 40px; max-width: 12vw; }
 }
+
+/* Mobile letter reading: clear the paper without interrupting the soundtrack. */
+@media (max-width: 760px) {
+  .music-player.music-letter-reading { visibility: hidden; pointer-events: none; }
+  .letter-paper { padding-inline: clamp(16px, 4.5vw, 30px); }
+  .letter-paragraph { font-size: 18px; line-height: 1.85; }
+  .letter-signoff { font-size: 17px; }
+}

@@ -35,7 +35,8 @@ export const birthdayConfig = {
     "I hope we continue to be open with each other. If something bothers you, if something makes you happy, or if there's something you find difficult to express, I hope you never hesitate to tell me. I want to understand you, not just during the good days but also during the moments when things aren't so easy. I believe that understanding each other starts with being willing to listen.",
     "And thank you, Abby, for allowing me to be part of your life. Thank you for the comfort, the laughter, the conversations, and all the little things that you might not even realize I appreciate. I'm grateful that I can be myself around you and share parts of me that I don't usually show to everyone. Having someone like you in my life is something I never want to take for granted.",
     "I don't know exactly what the future has planned for us, but I hope we get to share more birthdays, more memories, and more ordinary days together. I hope that as time goes by, you'll continue to see how genuine my intentions are. I want to keep learning about you, growing alongside you, and making the most of whatever we are building together. No need to rush anything. I just hope we enjoy every step of this journey.",
-    "For now, I hope you enjoy your special day. I hope you receive the happiness, peace, and love that you deserve. Never forget how much you are appreciated, not just today but on the ordinary days too."
+    "For now, I hope you enjoy your special day. I hope you receive the happiness, peace, and love that you deserve. Never forget how much you are appreciated, not just today but on the ordinary days too.",
+    "Happy birthday once again, Abby. I'm genuinely thankful and blessed that our paths crossed. I'm glad it's you."
   ],
   letterClosing: "Happy Birthday, Abby.",
   senderSignature: "Zeddo",
