@@ -697,3 +697,93 @@ body { overflow-x: hidden; }
 .notes-section .notes-hint,
 .opening-screen .tiny-note,
 .final-section .gift-hint { color: #28351C; }
+
+
+/* Local birthday soundtrack controls. */
+.music-player.music-expanded {
+  width: min(380px, calc(100vw - 24px));
+}
+.music-details {
+  flex: 1 1 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.music-copy {
+  flex: 1 1 88px;
+  max-width: 112px;
+  min-width: 0;
+}
+.music-status {
+  color: #526B32;
+  font: 10px Arial, sans-serif;
+  opacity: .82;
+}
+.music-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  flex: 1 1 150px;
+  min-width: 0;
+}
+.music-main, .music-mute {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  flex: 0 0 44px;
+  border: 0;
+  border-radius: 50%;
+  background: #526B32;
+  color: #FFF4E4;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.music-mute { background: #E9A0B2; color: #3F4D2D; }
+.music-main:disabled, .music-mute:disabled { opacity: .45; cursor: not-allowed; }
+.music-volume-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 44px;
+  color: #526B32;
+}
+.music-volume {
+  width: 58px;
+  max-width: 17vw;
+  accent-color: #526B32;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.music-retry, .music-listen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  width: 100%;
+  flex: 1 0 100%;
+  border: 0;
+  border-radius: 14px;
+  padding: 0 12px;
+  background: #E9A0B2;
+  color: #3F4D2D;
+  font: 700 12px Arial, sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.music-retry:focus-visible, .music-main:focus-visible, .music-mute:focus-visible, .music-expand:focus-visible {
+  outline: 3px solid #D66F91;
+  outline-offset: 3px;
+}
+@media (max-width: 380px) {
+  .music-copy { max-width: 76px; flex-basis: 76px; }
+  .music-controls { gap: 3px; }
+  .music-volume { width: 40px; max-width: 12vw; }
+}
