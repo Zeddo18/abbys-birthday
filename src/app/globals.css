@@ -133,8 +133,8 @@ button:focus-visible { outline: 3px solid #8b3f5b; outline-offset: 4px; }
 .video-memory-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; max-width: 1000px; margin: 0 auto; }
 .video-memory-card { min-width: 0; padding: 12px 12px 18px; background: #FFFDF8; color: #526B32; box-shadow: 0 8px 22px #3d4a3020; text-align: left; transform: rotate(-1deg); }
 .video-memory-card:nth-child(even) { transform: rotate(1deg); }
-.video-memory-frame { overflow: hidden; aspect-ratio: 9 / 16; max-height: 520px; background: #17251e; border-radius: 4px; }
-.video-memory-frame video { display: block; width: 100%; height: 100%; object-fit: contain; }
+.video-memory-frame { overflow: hidden; width: 100%; background: transparent; border-radius: 4px; }
+.video-memory-frame video { display: block; width: 100%; height: auto; max-height: min(70dvh, 680px); object-fit: contain; background: #17251e; border-radius: 4px; }
 .video-memory-card h3 { margin: 14px 2px 5px; color: #526B32; font: 700 13px Arial, sans-serif; }
 .video-memory-card p, .video-autoplay-note { margin: 0 2px; color: #6B7053; font: 12px/1.6 var(--hand); }
 .video-autoplay-note { margin: 24px auto 0; text-align: center; }
@@ -533,14 +533,14 @@ body { overflow-x: hidden; }
 }
 .lightbox-photo {
   width: 100%;
-  aspect-ratio: 4 / 3;
+  max-height: min(68dvh, 680px);
   overflow: hidden;
   display: grid;
   place-items: center;
   background: #F1E5D3;
   border-radius: 7px;
 }
-.lightbox-photo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.lightbox-photo img { display: block; width: 100%; height: auto; max-height: min(68dvh, 680px); object-fit: contain; }
 .lightbox-placeholder { width: 100%; height: 100%; }
 .photo-lightbox h3 { margin: 18px 0 8px; font: 400 27px/1.15 var(--serif); }
 .photo-lightbox p { margin: 0; color: #67754D; font: 13px/1.7 var(--hand); }
