@@ -34,6 +34,7 @@ export const birthdayConfig = {
     "I’m looking forward to the day when we can finally meet and make memories beyond a screen. Until then, please know that I’m cheering for you from here — today, on your birthday, and in all the ordinary days too."
   ],
   letterClosing: "Happy Birthday, Abby.",
+  senderSignature: "Zeddo",
   bottleHeading: "Little Notes, Just for You",
   bottleSubtitle: "Because one birthday message isn't enough.",
   bottleNotes: [
@@ -41,7 +42,7 @@ export const birthdayConfig = {
     { id: 2, title: "A little smile", message: "If this note made you smile, then it has already done its job. Consider this a tiny screen-sized dose of birthday happiness.", color: "#E9A0B2", symbol: "✿" },
     { id: 3, title: "Us, in one sentence", message: "Seven months, two screens, one connection, and so many more pages left to write.", color: "#D9E4C2", symbol: "✧" },
     { id: 4, title: "Birthday rule", message: "Official birthday rule: you are allowed to be extra dramatic today. It is written in the very serious birthday constitution.", color: "#F4C7B9", symbol: "★" },
-    { id: 5, title: "A memory to add", message: "This space is for one of our favorite online memories. Add the exact conversation, call, or moment here when you personalize the website.", color: "#E7D8F1", symbol: "☁" },
+    { id: 5, title: "A little reminder", message: "Even with miles between us, I hope you know you are appreciated and celebrated today. You deserve a day full of little reasons to smile.", color: "#E7D8F1", symbol: "☁" },
     { id: 6, title: "Something I admire", message: "I admire the person you are and the things that make you uniquely you. I hope you never forget that you deserve to be celebrated.", color: "#F3E5A8", symbol: "❀" },
     { id: 7, title: "What I'm looking forward to", message: "One day, I hope we get to celebrate a birthday in the same place, without a screen between us. Until then, here's a little preview of that hug.", color: "#D8E7E8", symbol: "♡" },
     { id: 8, title: "A birthday wish", message: "I hope this year is kind to you. May you find new reasons to laugh, people who support you, and moments that make you feel proud of yourself.", color: "#F1C9D5", symbol: "✦" }

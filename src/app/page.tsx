@@ -56,6 +56,7 @@ export default function BirthdayPage() {
   const [candles, setCandles] = useState<boolean[]>(Array(candleCount).fill(true));
   const [letterOpen, setLetterOpen] = useState(false);
   const [activeNote, setActiveNote] = useState<number | null>(null);
+  const [discoveredNoteIds, setDiscoveredNoteIds] = useState<number[]>([]);
   const [activeMemory, setActiveMemory] = useState<number | null>(null);
   const [bottleShaking, setBottleShaking] = useState(false);
   const [hugged, setHugged] = useState(false);
@@ -132,6 +133,13 @@ export default function BirthdayPage() {
     });
   };
 
+  const scrollToBirthday = () => {
+    const birthday = document.getElementById("birthday");
+    if (!birthday) return;
+    const top = Math.max(0, Math.round(birthday.getBoundingClientRect().top + window.scrollY));
+    window.scrollTo({ top, behavior: reducedMotion ? "auto" : "smooth" });
+  };
+
   const startMusic = () => {
     const audio = audioRef.current;
     if (!audio || audioUnavailable) return;
@@ -176,13 +184,34 @@ export default function BirthdayPage() {
     setCandles((current) => current.map((lit, i) => (i === index ? false : lit)));
   };
 
+  const revealNote = (index: number) => {
+    const note = config.bottleNotes[index];
+    if (!note) return;
+    setDiscoveredNoteIds((current) => current.includes(note.id) ? current : [...current, note.id]);
+    setActiveNote(index);
+  };
+
+  const nextNoteIndex = () => {
+    const undiscovered = config.bottleNotes
+      .map((note, index) => ({ note, index }))
+      .filter(({ note }) => !discoveredNoteIds.includes(note.id));
+    if (undiscovered.length > 0) {
+      return undiscovered[Math.floor(Math.random() * undiscovered.length)].index;
+    }
+    if (activeNote === null) return 0;
+    return (activeNote + 1) % config.bottleNotes.length;
+  };
+
+  const revealAnotherNote = () => revealNote(nextNoteIndex());
+
   const shakeBottle = () => {
+    if (bottleShaking) return;
     if (bottleTimer.current !== null) window.clearTimeout(bottleTimer.current);
     setBottleShaking(true);
-    const choice = (() => { const available = config.bottleNotes.map((note, index) => note.id === 5 && note.title === "A memory to add" ? -1 : index).filter(index => index >= 0); return available[Math.floor(Math.random() * available.length)]; })();
+    const choice = nextNoteIndex();
     bottleTimer.current = window.setTimeout(() => {
       setBottleShaking(false);
-      setActiveNote(choice);
+      revealNote(choice);
     }, reducedMotion ? 0 : 880);
   };
 
@@ -224,7 +253,7 @@ export default function BirthdayPage() {
         }}
       />
 
-      <AnimatePresence onExitComplete={() => scrollTo("birthday")}>
+      <AnimatePresence onExitComplete={scrollToBirthday}>
         {!opened && (
           <motion.section
             className="opening-screen"
@@ -460,7 +489,7 @@ export default function BirthdayPage() {
                 {config.letterParagraphs.map((paragraph, index) => (
                   <p className="letter-paragraph" key={index}>{paragraph}</p>
                 ))}
-                <p className="letter-signoff">{config.letterClosing}<br />With love,{!config.myName.startsWith("[") && <><br /><span>{config.myName} ♡</span></>}</p>
+                <p className="letter-signoff">{config.letterClosing}<br />With love,<br /><span data-testid="letter-signature">{config.senderSignature} ♡</span></p>
                 <div className="letter-flower">✿</div>
               </article>
             ) : (
@@ -513,7 +542,7 @@ export default function BirthdayPage() {
             <div className="bottle-lip" />
             <div className="bottle-body">
               <div className="bottle-shine" />
-              {config.bottleNotes.map((note, index) => note.id === 5 && note.title === "A memory to add" ? null : (
+              {config.bottleNotes.map((note, index) => (
                 <motion.button
                   type="button"
                   className="tiny-note-paper"
@@ -538,7 +567,7 @@ export default function BirthdayPage() {
                   transition={bottleShaking
                     ? { duration: reducedMotion ? 0 : 0.88, ease: "easeInOut" }
                     : { duration: 2.5 + index * 0.12, repeat: reducedMotion ? 0 : Infinity, delay: index * 0.08, ease: "easeInOut" }}
-                  onClick={() => setActiveNote(index)}
+                  onClick={() => revealNote(index)}
                   whileTap={reducedMotion ? {} : { scale: 1.16 }}
                   aria-label={"Open note " + note.id + ": " + note.title}
                   data-testid={"bottle-note-" + note.id}
@@ -553,7 +582,7 @@ export default function BirthdayPage() {
           <button className="button button-olive shake-button" onClick={shakeBottle} data-testid="shake-bottle">
             <Sparkles size={17} /> Shake the bottle
           </button>
-          <p className="discover-count">{config.bottleNotes.filter(note => !(note.id === 5 && note.title === "A memory to add")).length} little notes, all waiting to be found ♡</p>
+          <p className="discover-count" data-testid="note-discovery-count" aria-live="polite">{discoveredNoteIds.length} of {config.bottleNotes.length} notes discovered ♡</p>
           <div className="note-index" aria-label="All little notes">
             {config.bottleNotes.map((note, index) => note.id === 5 && note.title === "A memory to add" ? null : (
               <button key={note.id} onClick={() => setActiveNote(index)} className="note-index-button" aria-label={"Discover note " + note.id}>
@@ -750,7 +779,7 @@ export default function BirthdayPage() {
               <h3 id="note-modal-title">{currentNote.title}</h3>
               <p>{currentNote.message}</p>
               <div className="modal-actions">
-                <button className="button button-olive" onClick={() => setActiveNote(() => { let next = (activeNote! + 1) % config.bottleNotes.length; if (config.bottleNotes[next].id === 5 && config.bottleNotes[next].title === "A memory to add") next = (next + 1) % config.bottleNotes.length; return next; })}>Another little note</button>
+                <button className="button button-olive" onClick={revealAnotherNote}>Another little note</button>
                 <button className="modal-done" onClick={() => setActiveNote(null)}>Close ♡</button>
               </div>
             </motion.article>
