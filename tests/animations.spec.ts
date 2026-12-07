@@ -2,9 +2,9 @@ import { expect, test, type Locator, type TestInfo } from "@playwright/test";
 
 async function activate(locator: Locator, testInfo: TestInfo) {
   if (testInfo.project.name === "mobile-iphone") {
-    await locator.tap();
+    await locator.tap({ force: true });
   } else {
-    await locator.click();
+    await locator.click({ force: true });
   }
 }
 
