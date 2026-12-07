@@ -14,6 +14,7 @@ async function enterBirthday(page: import("@playwright/test").Page, testInfo: Te
   await activate(page.getByTestId("open-envelope"), testInfo);
   await expect(page.getByTestId("opening-screen")).toHaveCount(0);
   await expect(page.locator("#birthday")).toBeInViewport();
+  await expect.poll(() => page.locator("#birthday").evaluate(element => Math.abs(element.getBoundingClientRect().top))).toBeLessThan(4);
   await expect(page.getByTestId("party-scene")).toHaveClass(/is-visible/);
 }
 
@@ -23,9 +24,10 @@ test("opening envelope animates before transitioning to the birthday", async ({ 
   await expect(envelope).toBeVisible();
 
   const topBefore = await envelope.evaluate((element) => element.getBoundingClientRect().top);
-  await page.waitForTimeout(180);
-  const topAfter = await envelope.evaluate((element) => element.getBoundingClientRect().top);
-  expect(Math.abs(topAfter - topBefore)).toBeGreaterThan(0.5);
+  await expect.poll(
+    () => envelope.evaluate((element, before) => Math.abs(element.getBoundingClientRect().top - before), topBefore),
+    { timeout: 2_500, intervals: [100, 160, 220] }
+  ).toBeGreaterThan(0.5);
 
   const flap = page.getByTestId("envelope-flap");
   const flapBefore = await flap.evaluate((element) => getComputedStyle(element).transform);
@@ -33,6 +35,8 @@ test("opening envelope animates before transitioning to the birthday", async ({ 
   await expect.poll(() => flap.evaluate((element) => getComputedStyle(element).transform)).not.toBe(flapBefore);
   await expect(page.getByTestId("opening-screen")).toHaveCount(0);
   await expect(page.locator("#birthday")).toBeInViewport();
+  await expect.poll(() => page.locator("#birthday").evaluate(element => Math.abs(element.getBoundingClientRect().top))).toBeLessThan(4);
+  await expect(page.locator("#memories")).not.toBeInViewport();
 });
 
 test("birthday decorations animate and candles extinguish individually", async ({ page }, testInfo) => {
@@ -46,15 +50,16 @@ test("birthday decorations animate and candles extinguish individually", async (
   expect(await flame.evaluate((element) => getComputedStyle(element).animationName)).toContain("flicker");
   await expect(confetti).toHaveCount(12);
 
-  const first = page.getByTestId("candle-1");
-  const second = page.getByTestId("candle-2");
-  await activate(first, testInfo);
-  await expect(first).toBeDisabled();
-  await expect(first).toHaveAttribute("aria-pressed", "true");
-  await expect(second).toBeEnabled();
-
-  for (let index = 2; index <= 5; index += 1) {
-    await activate(page.getByTestId("candle-" + index), testInfo);
+  for (let index = 1; index <= 5; index += 1) {
+    const candle = page.getByTestId("candle-" + index);
+    await expect(candle).toBeVisible();
+    if (testInfo.project.name.startsWith("mobile-")) {
+      await candle.tap();
+    } else {
+      await candle.click();
+    }
+    await expect(candle).toBeDisabled();
+    await expect(candle).toHaveAttribute("aria-pressed", "true");
   }
   await expect(page.locator(".wish-message")).toContainText("May this new year bring you gentle days");
 });
@@ -99,6 +104,7 @@ test("letter flap opens and the full personal letter is revealed", async ({ page
   await expect(page.getByTestId("letter-paper")).toBeVisible();
   await expect(flap).toHaveClass(/letter-flap-open/);
   await expect(page.getByTestId("letter-paper")).toContainText("we haven't met in person yet");
+  await expect(page.getByTestId("letter-signature")).toHaveText("Zeddo ♡");
   await expect.poll(() => flap.evaluate((element) => getComputedStyle(element).transform)).not.toBe(before);
   await page.waitForTimeout(1800);
   const paper = page.getByTestId("letter-paper");
@@ -133,6 +139,59 @@ test("message bottle visibly shakes, moves its notes, and reveals a note", async
   await activate(page.getByRole("button", { name: "Close ♡" }), testInfo);
   await expect(page.getByTestId("note-dialog")).toHaveCount(0);
   await expect(note).toBeVisible();
+});
+
+test("bottle discovers every configured note before repeating and keeps individual selection", async ({ page }, testInfo) => {
+  await enterBirthday(page, testInfo);
+  await page.locator("#notes").scrollIntoViewIfNeeded();
+
+  const notes = page.locator(".tiny-note-paper");
+  const indexButtons = page.locator(".note-index-button");
+  const count = page.getByTestId("note-discovery-count");
+  await expect(notes).toHaveCount(8);
+  await expect(indexButtons).toHaveCount(8);
+  await expect(count).toHaveText("0 of 8 notes discovered ♡");
+
+  const individuallySelected = page.getByTestId("bottle-note-4");
+  await activate(individuallySelected, testInfo);
+  await expect(page.getByRole("dialog").locator("h3")).toHaveText("Birthday rule");
+  await expect(count).toHaveText("1 of 8 notes discovered ♡");
+
+  const discovered = new Set(["Birthday rule"]);
+  await activate(page.getByRole("button", { name: "Another little note" }), testInfo);
+  const secondTitle = (await page.getByRole("dialog").locator("h3").textContent())?.trim() ?? "";
+  expect(secondTitle).not.toBe("");
+  expect(discovered.has(secondTitle), "Another little note repeated before all configured notes were discovered").toBe(false);
+  discovered.add(secondTitle);
+  await expect(count).toHaveText("2 of 8 notes discovered ♡");
+  await activate(page.getByRole("button", { name: "Close ♡" }), testInfo);
+  await expect(page.getByTestId("note-dialog")).toHaveCount(0);
+
+  for (let total = 3; total <= 8; total += 1) {
+    await activate(page.getByTestId("shake-bottle"), testInfo);
+    await expect(page.getByTestId("note-dialog")).toBeVisible();
+    const title = (await page.getByRole("dialog").locator("h3").textContent())?.trim() ?? "";
+    expect(title).not.toBe("");
+    expect(discovered.has(title), "note repeated before all configured notes were discovered: " + title).toBe(false);
+    discovered.add(title);
+    await expect(count).toHaveText(total + " of 8 notes discovered ♡");
+    await activate(page.getByRole("button", { name: "Close ♡" }), testInfo);
+    await expect(page.getByTestId("note-dialog")).toHaveCount(0);
+  }
+
+  await expect(count).toHaveText("8 of 8 notes discovered ♡");
+  await activate(page.getByTestId("bottle-note-1"), testInfo);
+  await expect(page.getByRole("dialog").locator("h3")).toHaveText("Something I appreciate");
+  await expect(count).toHaveText("8 of 8 notes discovered ♡");
+  await activate(page.getByRole("button", { name: "Another little note" }), testInfo);
+  await expect(page.getByTestId("note-dialog")).toBeVisible();
+  await expect(count).toHaveText("8 of 8 notes discovered ♡");
+  await activate(page.getByRole("button", { name: "Close ♡" }), testInfo);
+  await expect(page.getByTestId("note-dialog")).toHaveCount(0);
+  await activate(indexButtons.nth(2), testInfo);
+  await expect(indexButtons.nth(2)).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("dialog").locator("h3")).toHaveText("Us, in one sentence");
+  await expect(count).toHaveText("8 of 8 notes discovered ♡");
 });
 
 test("virtual hug pulses and reveals its message with floating hearts", async ({ page }, testInfo) => {
