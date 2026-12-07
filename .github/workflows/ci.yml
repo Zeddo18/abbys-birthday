@@ -2,7 +2,7 @@ name: Birthday Website CI
 
 on:
   push:
-    branches: [main, fix/animation-experience, qa/final-production]
+    branches: [main, fix/animation-experience, qa/final-production, deploy/cloudflare-pages]
   pull_request:
     branches: [main]
 
@@ -25,8 +25,14 @@ jobs:
         continue-on-error: true
       - name: TypeScript check
         run: npm run typecheck
-      - name: Production build
+      - name: Production static export
         run: npm run build
+      - name: Verify static export and media assets
+        run: |
+          test -f out/index.html
+          test -f out/audio/until-i-found-you.mp3
+          test -d out/images/memories
+          test -d out/videos/memories
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium webkit
       - name: Browser and mobile interaction tests
