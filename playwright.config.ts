@@ -25,6 +25,10 @@ export default defineConfig({
       name: "mobile-iphone",
       use: { ...devices["iPhone 13"], browserName: "chromium" }
     },
+    {
+      name: "android-chrome",
+      use: { ...devices["Pixel 7"], browserName: "chromium" }
+    },
     { name: "mobile-webkit", use: { ...devices["iPhone 13"], browserName: "webkit" } }
   ],
   webServer: process.env.QA_BASE_URL ? undefined : {

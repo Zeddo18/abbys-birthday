@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowDown, Heart, Mail, Music2, Sparkles, X } from "lucide-react";
+import { ArrowDown, Heart, Mail, Music2, Pause, Play, Sparkles, Volume2, VolumeX, X } from "lucide-react";
 import { birthdayConfig as config } from "@/config/birthday";
 
 const supportedMusicHosts = new Set(["open.spotify.com", "music.youtube.com", "music.apple.com"]);
@@ -58,6 +58,7 @@ const giftConfetti = Array.from({ length: 20 }, (_, index) => {
 export default function BirthdayPage() {
   const reducedMotion = useReducedMotion() ?? false;
   const musicLink = getSupportedMusicLink(config.musicLink);
+  const audioRef = useRef<HTMLAudioElement>(null);
   const openingTimer = useRef<number | null>(null);
   const bottleTimer = useRef<number | null>(null);
   const giftTimer = useRef<number | null>(null);
@@ -78,6 +79,18 @@ export default function BirthdayPage() {
   const [giftOpened, setGiftOpened] = useState(false);
   const [giftBurst, setGiftBurst] = useState(0);
   const [musicExpanded, setMusicExpanded] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [muted, setMuted] = useState(false);
+  const [volume, setVolume] = useState(0.72);
+  const [audioUnavailable, setAudioUnavailable] = useState(false);
+  const [playbackBlocked, setPlaybackBlocked] = useState(false);
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.volume = volume;
+    audio.muted = muted;
+  }, [volume, muted]);
 
   useEffect(() => {
     const elements = Array.from(document.querySelectorAll<HTMLElement>("[data-reveal]"));
@@ -158,10 +171,79 @@ export default function BirthdayPage() {
 
   const openEnvelope = () => {
     if (opening || opened) return;
+
+    // Request playback synchronously during this envelope click, before
+    // changing state or starting the visual transition. Android Chrome
+    // requires the play() request to originate from the user gesture.
+    const audio = audioRef.current;
+    if (audio && !audioUnavailable) {
+      try {
+        const playRequest = audio.play();
+        void playRequest.then(() => {
+          setPlaying(true);
+          setPlaybackBlocked(false);
+        }).catch(() => {
+          setPlaying(false);
+          if (audio.error) {
+            setAudioUnavailable(true);
+            setPlaybackBlocked(false);
+          } else {
+            setPlaybackBlocked(true);
+            setMusicExpanded(true);
+          }
+        });
+      } catch {
+        setPlaying(false);
+        setPlaybackBlocked(true);
+        setMusicExpanded(true);
+      }
+    } else {
+      setMusicExpanded(true);
+    }
+
     setOpening(true);
     openingTimer.current = window.setTimeout(() => {
       setOpened(true);
     }, reducedMotion ? 0 : 1050);
+  };
+
+  const toggleMusic = () => {
+    const audio = audioRef.current;
+    if (!audio || audioUnavailable) return;
+
+    if (playing) {
+      audio.pause();
+      setPlaying(false);
+      setPlaybackBlocked(false);
+      return;
+    }
+
+    try {
+      const playRequest = audio.play();
+      void playRequest.then(() => {
+        setPlaying(true);
+        setPlaybackBlocked(false);
+      }).catch(() => {
+        setPlaying(false);
+        if (audio.error) {
+          setAudioUnavailable(true);
+          setPlaybackBlocked(false);
+        } else {
+          setPlaybackBlocked(true);
+          setMusicExpanded(true);
+        }
+      });
+    } catch {
+      setPlaying(false);
+      setPlaybackBlocked(true);
+      setMusicExpanded(true);
+    }
+  };
+
+  const toggleMute = () => {
+    const nextMuted = !muted;
+    if (audioRef.current) audioRef.current.muted = nextMuted;
+    setMuted(nextMuted);
   };
 
   const extinguishCandle = (index: number) => {
@@ -224,6 +306,24 @@ export default function BirthdayPage() {
 
   return (
     <main className="site-shell">
+      <audio
+        ref={audioRef}
+        src={config.musicAudioPath}
+        preload="none"
+        loop
+        onPlay={() => {
+          setPlaying(true);
+          setPlaybackBlocked(false);
+        }}
+        onPause={() => setPlaying(false)}
+        onError={() => {
+          setAudioUnavailable(true);
+          setPlaying(false);
+          setPlaybackBlocked(false);
+          setMusicExpanded(true);
+        }}
+        data-testid="birthday-audio"
+      />
       <AnimatePresence onExitComplete={scrollToBirthday}>
         {!opened && (
           <motion.section
@@ -297,11 +397,11 @@ export default function BirthdayPage() {
         )}
       </AnimatePresence>
 
-      {opened && musicLink && (
+      {opened && (
         <motion.div
           className={"music-player " + (musicExpanded ? "music-expanded" : "music-collapsed")}
           role="group"
-          aria-label="Song listening link"
+          aria-label="Birthday music player"
           data-testid="music-player"
           initial={{ opacity: 0, y: 10, scale: 0.96 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -311,7 +411,7 @@ export default function BirthdayPage() {
             className="music-expand"
             onClick={() => setMusicExpanded((expanded) => !expanded)}
             aria-expanded={musicExpanded}
-            aria-label={musicExpanded ? "Collapse song player" : "Expand song player"}
+            aria-label={musicExpanded ? "Collapse music controls" : "Expand music controls"}
             data-testid="music-player-toggle"
           >
             <Music2 size={19} aria-hidden="true" />
@@ -330,18 +430,64 @@ export default function BirthdayPage() {
                 <div className="music-copy">
                   <span className="music-title">{config.music.title} ♡</span>
                   <span className="music-artist">{config.music.artist}</span>
+                  <span className="music-status" data-testid="music-status" aria-live="polite">
+                    {playing ? "Playing" : "Paused"}
+                  </span>
                 </div>
-                <a
-                  className="music-listen"
-                  href={musicLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`Listen to ${config.music.title} by ${config.music.artist}`}
-                  data-testid="music-listen"
-                >
-                  <Music2 size={16} aria-hidden="true" />
-                  <span>Listen to our song ♡</span>
-                </a>
+                <div className="music-controls">
+                  <button
+                    className="music-main"
+                    onClick={toggleMusic}
+                    aria-label={playing ? "Pause music" : "Play music"}
+                    disabled={audioUnavailable}
+                    data-testid="music-play-toggle"
+                  >
+                    {playing ? <Pause size={17} fill="currentColor" /> : <Play size={17} fill="currentColor" />}
+                  </button>
+                  <button
+                    className="music-mute"
+                    onClick={toggleMute}
+                    aria-label={muted ? "Unmute music" : "Mute music"}
+                    aria-pressed={muted}
+                    disabled={audioUnavailable}
+                    data-testid="music-mute-toggle"
+                  >
+                    {muted ? <VolumeX size={17} /> : <Volume2 size={17} />}
+                  </button>
+                  <label className="music-volume-label">
+                    <Volume2 size={15} aria-hidden="true" />
+                    <input
+                      className="music-volume"
+                      type="range"
+                      min="0"
+                      max="1"
+                      step="0.05"
+                      value={volume}
+                      onChange={(event) => setVolume(Number(event.currentTarget.value))}
+                      aria-label="Music volume"
+                      disabled={audioUnavailable}
+                      data-testid="music-volume"
+                    />
+                  </label>
+                </div>
+                {playbackBlocked && !audioUnavailable && (
+                  <button className="music-retry" onClick={toggleMusic} data-testid="music-retry">
+                    Tap to play our song ♡
+                  </button>
+                )}
+                {audioUnavailable && musicLink && (
+                  <a
+                    className="music-listen"
+                    href={musicLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Listen to ${config.music.title} by ${config.music.artist} on Spotify`}
+                    data-testid="music-listen"
+                  >
+                    <Music2 size={16} aria-hidden="true" />
+                    <span>Listen on Spotify ♡</span>
+                  </a>
+                )}
               </motion.div>
             )}
           </AnimatePresence>
