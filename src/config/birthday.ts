@@ -68,11 +68,12 @@ export const birthdayConfig = {
   musicAudioPath: "/audio/until-i-found-you.mp3",
   musicLink: "https://open.spotify.com/track/1JoTjzRF0z2nuuIB7S6gLL",
   gallery: [
-    { id: "memory-1", image: "", caption: "Add a favorite picture or screenshot here.", label: "A favorite moment" },
-    { id: "memory-2", image: "", caption: "Add a video-call memory and its caption.", label: "Video-call memory" },
-    { id: "memory-3", image: "", caption: "Add a screenshot of a conversation you love.", label: "Favorite conversation" },
-    { id: "memory-4", image: "", caption: "Add another picture that means something to you both.", label: "A little snapshot" },
-    { id: "memory-5", image: "", caption: "Add an inside joke or a moment worth remembering.", label: "Our inside joke" },
-    { id: "memory-6", image: "", caption: "Add one more memory from your seven months together.", label: "To be continued..." }
+    { id: "sky-hug", image: "/images/memories/sky-hug.webp", caption: "A little Sky moment worth keeping close.", label: "A Sky hug" },
+    { id: "sky-starry-night", image: "/images/memories/sky-starry-night.webp", caption: "Under a sky full of stars.", label: "Starry night" },
+    { id: "sky-flight", image: "/images/memories/sky-flight.webp", caption: "One more adventure together in the clouds.", label: "Flying together" },
+    { id: "abby-childhood", image: "/images/memories/abby-childhood.webp", caption: "A little look back at younger Abby.", label: "Childhood memory" },
+    { id: "abby-beach", image: "/images/memories/abby-beach.webp", caption: "A moment by the water.", label: "Beach memory" },
+    { id: "abby-cowboy", image: "/images/memories/abby-cowboy.webp", caption: "A favorite outfit and a confident moment.", label: "Cowboy look" },
+    { id: "abby-selfie-cat", image: "/images/memories/abby-selfie-cat.webp", caption: "A selfie with a little furry cameo.", label: "A selfie together" }
   ] satisfies GalleryMemory[]
 } as const;
