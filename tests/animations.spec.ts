@@ -155,11 +155,18 @@ test("bottle discovers every configured note before repeating and keeps individu
   await activate(individuallySelected, testInfo);
   await expect(page.getByRole("dialog").locator("h3")).toHaveText("Birthday rule");
   await expect(count).toHaveText("1 of 8 notes discovered ♡");
+
+  const discovered = new Set(["Birthday rule"]);
+  await activate(page.getByRole("button", { name: "Another little note" }), testInfo);
+  const secondTitle = (await page.getByRole("dialog").locator("h3").textContent())?.trim() ?? "";
+  expect(secondTitle).not.toBe("");
+  expect(discovered.has(secondTitle), "Another little note repeated before all configured notes were discovered").toBe(false);
+  discovered.add(secondTitle);
+  await expect(count).toHaveText("2 of 8 notes discovered ♡");
   await activate(page.getByRole("button", { name: "Close ♡" }), testInfo);
   await expect(page.getByTestId("note-dialog")).toHaveCount(0);
 
-  const discovered = new Set(["Birthday rule"]);
-  for (let total = 2; total <= 8; total += 1) {
+  for (let total = 3; total <= 8; total += 1) {
     await activate(page.getByTestId("shake-bottle"), testInfo);
     await expect(page.getByTestId("note-dialog")).toBeVisible();
     const title = (await page.getByRole("dialog").locator("h3").textContent())?.trim() ?? "";

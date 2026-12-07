@@ -685,3 +685,10 @@ body { overflow-x: hidden; }
   .letter-paragraph { font-size: 16px; line-height: 1.85; }
   .polaroid figcaption { font-size: 12px; }
 }
+
+
+/* Small handwritten labels need clear contrast on their section backgrounds. */
+.notes-section .section-heading p,
+.notes-section .notes-hint,
+.opening-screen .tiny-note,
+.final-section .gift-hint { color: #28351C; }
