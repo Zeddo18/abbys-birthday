@@ -156,6 +156,7 @@ test("bottle discovers every configured note before repeating and keeps individu
   await expect(page.getByRole("dialog").locator("h3")).toHaveText("Birthday rule");
   await expect(count).toHaveText("1 of 8 notes discovered ♡");
   await activate(page.getByRole("button", { name: "Close ♡" }), testInfo);
+  await expect(page.getByTestId("note-dialog")).toHaveCount(0);
 
   const discovered = new Set(["Birthday rule"]);
   for (let total = 2; total <= 8; total += 1) {
@@ -167,6 +168,7 @@ test("bottle discovers every configured note before repeating and keeps individu
     discovered.add(title);
     await expect(count).toHaveText(total + " of 8 notes discovered ♡");
     await activate(page.getByRole("button", { name: "Close ♡" }), testInfo);
+    await expect(page.getByTestId("note-dialog")).toHaveCount(0);
   }
 
   await expect(count).toHaveText("8 of 8 notes discovered ♡");
@@ -177,6 +179,7 @@ test("bottle discovers every configured note before repeating and keeps individu
   await expect(page.getByTestId("note-dialog")).toBeVisible();
   await expect(count).toHaveText("8 of 8 notes discovered ♡");
   await activate(indexButtons.nth(2), testInfo);
+  await expect(indexButtons.nth(2)).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("dialog").locator("h3")).toHaveText("Us, in one sentence");
   await expect(count).toHaveText("8 of 8 notes discovered ♡");
 });
