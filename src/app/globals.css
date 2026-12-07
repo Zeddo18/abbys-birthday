@@ -833,3 +833,16 @@ body { overflow-x: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .motion-offscreen * { animation: none !important; }
 }
+
+/* Use a finite CSS keyframe for the bottle's explicit shake, independent of idle Motion loops. */
+@media (prefers-reduced-motion: no-preference) {
+  .message-bottle[data-shaking="true"] { animation: birthday-bottle-shake .88s ease-in-out both; }
+}
+@keyframes birthday-bottle-shake {
+  0%, 100% { transform: translateX(0) rotate(0); }
+  15% { transform: translateX(-8px) rotate(-10deg); }
+  32% { transform: translateX(7px) rotate(8deg); }
+  48% { transform: translateX(-6px) rotate(-7deg); }
+  65% { transform: translateX(4px) rotate(5deg); }
+  82% { transform: translateX(-2px) rotate(-3deg); }
+}

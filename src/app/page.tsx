@@ -775,16 +775,10 @@ export default function BirthdayPage() {
           </div>
           <motion.div
             className="message-bottle"
-            animate={bottleShaking
-              ? reducedMotion
-                ? { rotate: 0, x: 0, y: 0 }
-                : { rotate: [0, -12, 10, -9, 7, -4, 0], x: [0, -8, 7, -6, 4, -2, 0], y: [0, -3, 2, -2, 1, 0, 0] }
-              : !idleMotion("notes")
+            animate={bottleShaking || !idleMotion("notes")
                 ? { rotate: 0, x: 0, y: 0 }
                 : { y: [0, -4, 0], rotate: [0, 1, 0] }}
-            transition={bottleShaking
-              ? { duration: reducedMotion ? 0 : 0.88, ease: "easeInOut" }
-              : { duration: idleMotion("notes") ? 4.2 : 0, repeat: idleMotion("notes") ? Infinity : 0, ease: "easeInOut" }}
+            transition={{ duration: !bottleShaking && idleMotion("notes") ? 4.2 : 0, repeat: !bottleShaking && idleMotion("notes") ? Infinity : 0, ease: "easeInOut" }}
             data-shaking={bottleShaking ? "true" : "false"}
             data-reveal
             data-testid="message-bottle"
