@@ -20,7 +20,7 @@ async function installAudioMock(page: Page, rejectPlayback = false) {
       const target = event.target;
       if (target instanceof Element && target.closest('[data-testid="open-envelope"]')) {
         testWindow.__envelopeClickActive = true;
-        queueMicrotask(() => { testWindow.__envelopeClickActive = false; });
+        window.setTimeout(() => { testWindow.__envelopeClickActive = false; }, 0);
       }
     }, true);
 
