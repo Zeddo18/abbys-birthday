@@ -1,6 +1,53 @@
-import { expect, test, type Locator, type TestInfo } from "@playwright/test";
+import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
 
 const expectedMusicLink = "https://open.spotify.com/track/1JoTjzRF0z2nuuIB7S6gLL";
+
+async function installAudioMock(page: Page, rejectPlayback = false) {
+  await page.addInitScript((shouldReject) => {
+    const testWindow = window as Window & {
+      __audioPlayCalls: Array<{
+        src: string;
+        loop: boolean;
+        envelopeClickActive: boolean;
+        envelopeButtonDisabled: boolean;
+      }>;
+      __envelopeClickActive: boolean;
+    };
+    testWindow.__audioPlayCalls = [];
+    testWindow.__envelopeClickActive = false;
+
+    document.addEventListener("click", (event) => {
+      const target = event.target;
+      if (target instanceof Element && target.closest('[data-testid="open-envelope"]')) {
+        testWindow.__envelopeClickActive = true;
+        queueMicrotask(() => { testWindow.__envelopeClickActive = false; });
+      }
+    }, true);
+
+    HTMLMediaElement.prototype.play = function () {
+      testWindow.__audioPlayCalls.push({
+        src: this.getAttribute("src") ?? "",
+        loop: this.loop,
+        envelopeClickActive: testWindow.__envelopeClickActive,
+        envelopeButtonDisabled: document.querySelector<HTMLButtonElement>('[data-testid="open-envelope"]')?.disabled ?? true
+      });
+      if (shouldReject) return Promise.reject(new DOMException("Playback blocked", "NotAllowedError"));
+      return Promise.resolve();
+    };
+    HTMLMediaElement.prototype.pause = function () {};
+  }, rejectPlayback);
+}
+
+async function getAudioPlayCalls(page: Page) {
+  return page.evaluate(() => (window as Window & {
+    __audioPlayCalls: Array<{
+      src: string;
+      loop: boolean;
+      envelopeClickActive: boolean;
+      envelopeButtonDisabled: boolean;
+    }>;
+  }).__audioPlayCalls);
+}
 
 async function activate(locator: Locator, testInfo: TestInfo) {
   if (testInfo.project.name.startsWith("mobile-")) {
@@ -10,7 +57,8 @@ async function activate(locator: Locator, testInfo: TestInfo) {
   }
 }
 
-async function enterBirthday(page: import("@playwright/test").Page, testInfo: TestInfo) {
+async function enterBirthday(page: Page, testInfo: TestInfo) {
+  await installAudioMock(page);
   await page.goto("/");
   await expect(page.getByTestId("open-envelope")).toBeVisible();
   await activate(page.getByTestId("open-envelope"), testInfo);
@@ -21,6 +69,7 @@ async function enterBirthday(page: import("@playwright/test").Page, testInfo: Te
 }
 
 test("opening envelope animates before transitioning to the birthday", async ({ page }, testInfo) => {
+  await installAudioMock(page);
   await page.goto("/");
   const envelope = page.getByTestId("envelope-art");
   await expect(envelope).toBeVisible();
@@ -41,35 +90,111 @@ test("opening envelope animates before transitioning to the birthday", async ({ 
   await expect(page.locator("#memories")).not.toBeInViewport();
 });
 
-test("music player offers the configured streaming link without local audio playback", async ({ page }, testInfo) => {
+test("local MP3 starts synchronously with envelope tap and music controls work", async ({ page }, testInfo) => {
   await enterBirthday(page, testInfo);
 
-  await expect(page.locator("audio")).toHaveCount(0);
+  const audioResponse = await page.request.get("/audio/until-i-found-you.mp3");
+  expect(audioResponse.status()).toBe(200);
+  expect(audioResponse.headers()["content-type"]).toContain("audio/mpeg");
+  const audioBytes = await audioResponse.body();
+  expect(audioBytes.length).toBeGreaterThan(1_000_000);
+  expect(Array.from(audioBytes.slice(0, 3))).toEqual([0x49, 0x44, 0x33]);
+
+  const playCalls = await getAudioPlayCalls(page);
+  expect(playCalls).toHaveLength(1);
+  expect(playCalls[0]).toMatchObject({
+    src: "/audio/until-i-found-you.mp3",
+    loop: true,
+    envelopeClickActive: true,
+    envelopeButtonDisabled: false
+  });
+
   const player = page.getByTestId("music-player");
   await expect(player).toBeVisible();
+  const expand = page.getByTestId("music-player-toggle");
+  await expect(expand).toHaveAttribute("aria-expanded", "false");
+  await activate(expand, testInfo);
 
-  const toggle = page.getByTestId("music-player-toggle");
-  await expect(toggle).toHaveAttribute("aria-expanded", "false");
-  await expect(page.getByTestId("music-details")).toHaveCount(0);
-  await activate(toggle, testInfo);
+  await expect(page.getByTestId("music-status")).toHaveText("Playing");
+  const playToggle = page.getByTestId("music-play-toggle");
+  await expect(playToggle).toHaveAttribute("aria-label", "Pause music");
+  await activate(playToggle, testInfo);
+  await expect(page.getByTestId("music-status")).toHaveText("Paused");
+  await activate(playToggle, testInfo);
+  await expect(page.getByTestId("music-status")).toHaveText("Playing");
 
-  await expect(toggle).toHaveAttribute("aria-expanded", "true");
-  await expect(page.getByTestId("music-details")).toBeVisible();
-  await expect(page.locator(".music-title")).toHaveText("Until I Found You ♡");
-  await expect(page.locator(".music-artist")).toHaveText("Stephen Sanchez");
+  const mute = page.getByTestId("music-mute-toggle");
+  await activate(mute, testInfo);
+  await expect(mute).toHaveAttribute("aria-pressed", "true");
+  await activate(mute, testInfo);
+  await expect(mute).toHaveAttribute("aria-pressed", "false");
 
-  const listenLink = page.getByTestId("music-listen");
-  await expect(listenLink).toHaveAttribute("href", expectedMusicLink);
-  await expect(listenLink).toHaveAttribute("target", "_blank");
-  await expect(listenLink).toHaveAttribute("rel", "noopener noreferrer");
-  await expect(listenLink).toContainText("Listen to our song ♡");
+  const volume = page.getByTestId("music-volume");
+  await volume.evaluate((element) => {
+    const input = element as HTMLInputElement;
+    input.value = "0.4";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await expect(volume).toHaveValue("0.4");
+  await expect.poll(() => page.getByTestId("birthday-audio").evaluate((element) => (element as HTMLAudioElement).volume)).toBe(0.4);
 
-  const newPagePromise = page.context().waitForEvent("page");
-  await activate(listenLink, testInfo);
-  const newPage = await newPagePromise;
-  await expect.poll(() => newPage.url()).toContain("open.spotify.com");
-  await expect.poll(() => newPage.url()).toContain("1JoTjzRF0z2nuuIB7S6gLL");
-  await newPage.close();
+  await page.locator("#notes").scrollIntoViewIfNeeded();
+  await expect(page.getByTestId("music-status")).toHaveText("Playing");
+});
+
+test("blocked audio shows a tap-to-play retry without claiming playback", async ({ page }, testInfo) => {
+  await installAudioMock(page, true);
+  await page.goto("/");
+  await activate(page.getByTestId("open-envelope"), testInfo);
+  await expect(page.getByTestId("opening-screen")).toHaveCount(0);
+
+  await expect(page.getByTestId("music-player-toggle")).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByTestId("music-retry")).toHaveText("Tap to play our song ♡");
+  await expect(page.getByTestId("music-status")).toHaveText("Paused");
+  await expect(page.getByTestId("music-play-toggle")).toHaveAttribute("aria-label", "Play music");
+});
+
+test("missing MP3 shows the configured Spotify fallback and never claims playback", async ({ page }, testInfo) => {
+  await enterBirthday(page, testInfo);
+  await page.getByTestId("birthday-audio").evaluate((element) => element.dispatchEvent(new Event("error")));
+  await expect(page.getByTestId("music-status")).toHaveText("Paused");
+
+  const fallback = page.getByTestId("music-listen");
+  await expect(fallback).toHaveAttribute("href", expectedMusicLink);
+  await expect(fallback).toHaveAttribute("target", "_blank");
+  await expect(fallback).toContainText("Listen on Spotify ♡");
+});
+
+test("Android Chrome keeps audio controls usable at 360px and 390px", async ({ page }, testInfo) => {
+  test.skip(!testInfo.project.name.includes("android"), "Android viewport and touch checks run in Android Chrome.");
+  await page.setViewportSize({ width: 360, height: 800 });
+  await enterBirthday(page, testInfo);
+
+  const firstCalls = await getAudioPlayCalls(page);
+  expect(firstCalls[0]?.envelopeClickActive).toBe(true);
+  expect(firstCalls[0]?.envelopeButtonDisabled).toBe(false);
+
+  for (const width of [360, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    const dimensions = await page.evaluate(() => ({
+      viewport: window.innerWidth,
+      document: document.documentElement.scrollWidth,
+      body: document.body.scrollWidth
+    }));
+    expect(dimensions.document).toBeLessThanOrEqual(width);
+    expect(dimensions.body).toBeLessThanOrEqual(width);
+    await expect(page.getByTestId("music-player")).toBeVisible();
+    const box = await page.getByTestId("music-player").boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+  }
+
+  await page.getByTestId("music-player-toggle").tap();
+  await expect(page.getByTestId("music-status")).toHaveText("Playing");
+  await page.locator("#notes").scrollIntoViewIfNeeded();
+  await expect(page.getByTestId("music-status")).toHaveText("Playing");
 });
 
 test("birthday decorations animate and candles extinguish individually", async ({ page }, testInfo) => {
