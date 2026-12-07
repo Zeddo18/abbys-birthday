@@ -607,3 +607,21 @@ body { overflow-x: hidden; }
     scroll-behavior: auto !important;
   }
 }
+
+
+/* Keep the letter tucked behind the envelope front until it slides out. */
+.envelope-front { z-index: 3; }
+.envelope-letter { z-index: 2; }
+
+/* The confetti pieces are independently positioned around the cake. */
+.confetti-1 { top: 8%; left: 20%; }
+.confetti-2 { top: 12%; right: 24%; background: #F4D9A0; animation-delay: -1.4s; }
+.confetti-3 { top: 28%; right: 8%; background: #FFF4E4; animation-delay: -2s; }
+.confetti-4 { top: 46%; left: 5%; background: #D66F91; animation-delay: -2.8s; }
+.confetti-5 { top: 60%; right: 18%; background: #F4D9A0; animation-delay: -1s; }
+
+/* Flicker uses individual transform properties so it does not fight Framer Motion. */
+@keyframes flicker {
+  from { rotate: 42deg; filter: brightness(.95); }
+  to { rotate: 49deg; filter: brightness(1.18); }
+}
