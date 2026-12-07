@@ -130,16 +130,15 @@ test("local MP3 starts synchronously with envelope tap and music controls work",
   await expect(mute).toHaveAttribute("aria-pressed", "false");
 
   const volume = page.getByTestId("music-volume");
-  await volume.evaluate((element) => {
-    const input = element as HTMLInputElement;
-    // Bypass React's instance-level value tracker so the synthetic input event
-    // is observed exactly like a user changing the native range control.
-    const setNativeValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
-    setNativeValue?.call(input, "0.4");
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-  });
+  // Exercise the native range control through keyboard input so React receives
+  // the same events as an accessible user interaction.
+  await volume.focus();
+  await volume.press("Home");
+  for (let step = 0; step < 8; step += 1) {
+    await volume.press("ArrowRight");
+  }
   await expect(volume).toHaveValue("0.4");
-  await expect.poll(() => page.getByTestId("birthday-audio").evaluate((element) => (element as HTMLAudioElement).volume)).toBe(0.4);
+  await expect.poll(() => page.getByTestId("birthday-audio").evaluate((element) => (element as HTMLAudioElement).volume)).toBeCloseTo(0.4, 2);
 
   await page.locator("#notes").scrollIntoViewIfNeeded();
   await expect(page.getByTestId("music-status")).toHaveText("Playing");
@@ -188,18 +187,16 @@ test("Android Chrome keeps audio controls usable at 360px and 390px", async ({ p
     expect(dimensions.body).toBeLessThanOrEqual(width);
     await expect(page.getByTestId("music-player")).toBeVisible();
     const toggle = page.getByTestId("music-player-toggle");
-    // The floating player is still completing its entrance animation.
-    // Force dispatches a real touch interaction without waiting for a moving target.
-    await toggle.tap({ force: true });
+    // The mobile player is stationary so this checks a normal, actionable touch.
+    await toggle.tap();
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await expect(page.getByTestId("music-status")).toHaveText("Playing");
     const box = await page.getByTestId("music-player").boundingBox();
     expect(box).not.toBeNull();
     expect(box!.x).toBeGreaterThanOrEqual(0);
     expect(box!.x + box!.width).toBeLessThanOrEqual(width);
-    // The floating player is still completing its entrance animation.
-    // Force dispatches a real touch interaction without waiting for a moving target.
-    await toggle.tap({ force: true });
+    // The mobile player is stationary so this checks a normal, actionable touch.
+    await toggle.tap();
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
   }
 
