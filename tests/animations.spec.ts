@@ -4,7 +4,7 @@ const expectedMusicLink = "https://open.spotify.com/track/1JoTjzRF0z2nuuIB7S6gLL
 
 async function installAudioMock(page: Page, rejectPlayback = false) {
   await page.addInitScript((shouldReject) => {
-    const testWindow = window as Window & {
+    const testWindow = window as unknown as Window & {
       __audioPlayCalls: Array<{
         src: string;
         loop: boolean;
@@ -39,7 +39,7 @@ async function installAudioMock(page: Page, rejectPlayback = false) {
 }
 
 async function getAudioPlayCalls(page: Page) {
-  return page.evaluate(() => (window as Window & {
+  return page.evaluate(() => (window as unknown as Window & {
     __audioPlayCalls: Array<{
       src: string;
       loop: boolean;
