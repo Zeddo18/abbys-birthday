@@ -48,14 +48,16 @@ button:focus-visible { outline: 3px solid #8b3f5b; outline-offset: 4px; }
 .doodle-three { bottom: 17%; left: 14%; font-size: 30px; }
 .opening-footer { position: absolute; bottom: max(18px, env(safe-area-inset-bottom)); display: flex; gap: 7px; align-items: center; font: 11px Arial, sans-serif; letter-spacing: .08em; opacity: .85; }
 
-.music-player { position: fixed; z-index: 30; left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 9px; width: min(310px, calc(100vw - 24px)); min-height: 58px; padding: 8px 11px; border: 1px solid #ffffff65; border-radius: 18px; background: #fff8ebed; color: var(--olive); box-shadow: 0 8px 30px #1c281e30; backdrop-filter: blur(12px); }
-.music-main, .music-mute { border: 0; background: var(--olive); color: var(--cream); width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; flex: 0 0 auto; cursor: pointer; }
-.music-mute { background: transparent; color: var(--olive); }
-.music-main:disabled, .music-mute:disabled { opacity: .4; cursor: not-allowed; }
-.music-copy { display: flex; flex-direction: column; min-width: 0; flex: 1; gap: 3px; }
+.music-player { position: fixed; z-index: 30; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 8px; width: auto; max-width: calc(100vw - 24px); min-height: 56px; padding: 6px; border: 1px solid #ffffff75; border-radius: 20px; background: #fff8ebed; color: var(--olive); box-shadow: 0 8px 30px #1c281e30; backdrop-filter: blur(12px); animation: music-player-float 5.5s ease-in-out infinite; }
+.music-expand { display: grid; place-items: center; width: 44px; height: 44px; flex: 0 0 44px; border: 0; border-radius: 50%; background: var(--olive); color: var(--cream); cursor: pointer; touch-action: manipulation; }
+.music-expand:focus-visible, .music-listen:focus-visible { outline: 3px solid #D66F91; outline-offset: 3px; }
+.music-details { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.music-copy { display: flex; flex-direction: column; min-width: 0; max-width: 112px; flex: 0 1 112px; gap: 3px; }
 .music-title { font: 700 12px Arial, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.music-artist { font: 10px Arial, sans-serif; opacity: .72; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.music-note { color: var(--rose); display: flex; }
+.music-artist { font: 11px Arial, sans-serif; opacity: .78; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.music-listen { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; flex: 0 0 auto; padding: 0 11px; border-radius: 14px; background: #E9A0B2; color: #3F4D2D; font: 700 12px Arial, sans-serif; text-decoration: none; white-space: nowrap; touch-action: manipulation; transition: filter .2s ease; }
+.music-listen:hover { filter: brightness(1.04); }
+@keyframes music-player-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -3px; } }
 
 .birthday-section { min-height: 820px; position: relative; padding: 115px 0 140px; overflow: hidden; }
 .icing-top, .icing-bottom { position: absolute; left: 0; width: 100%; height: 65px; pointer-events: none; z-index: 2; }
@@ -280,7 +282,6 @@ button:focus-visible { outline: 3px solid #8b3f5b; outline-offset: 4px; }
   .polaroid figcaption { font-size: 9px; }
   .message-bottle { transform: scale(.93); margin-top: -8px; margin-bottom: 14px; }
   .message-bottle.bottle-shaking { animation: bottle-shake .75s ease-in-out; }
-  .music-player { width: min(290px, calc(100vw - 24px)); }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
@@ -590,7 +591,6 @@ body { overflow-x: hidden; }
   .letter-paper { padding: 32px 16px 24px; }
   .letter-paragraph { font-size: 12px; line-height: 1.95; }
   .photo-lightbox { padding: 18px 14px 22px; }
-  .music-player { max-width: calc(100vw - 24px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -629,8 +629,6 @@ body { overflow-x: hidden; }
 /* Keep fixed music controls out of the mobile interaction area. */
 @media (max-width: 600px) {
   html { scroll-padding-bottom: 100px; }
-  .music-player { width: auto; max-width: calc(100vw - 24px); right: max(12px, env(safe-area-inset-right)); left: auto; }
-  .music-player .music-copy { max-width: 130px; }
   .letter-section .button { scroll-margin-bottom: 100px; touch-action: manipulation; }
   .letter-section .letter-envelope { min-height: 260px; }
 }
@@ -644,12 +642,19 @@ body { overflow-x: hidden; }
 .letter-paper { min-height: 0; opacity: 1; visibility: visible; transform: none; animation: paper-settle .45s ease-out both; }
 @keyframes paper-settle { from { translate: 0 12px; } to { translate: 0 0; } }
 .polaroid-grid[hidden] { display: none; }
-.music-player { left: auto; right: max(8px, env(safe-area-inset-right)); bottom: max(8px, env(safe-area-inset-bottom)); width: auto; min-height: 44px; padding: 4px; gap: 6px; }
-.music-expand { display: grid; place-items: center; width: 44px; height: 44px; border: none; border-radius: 50%; background: var(--olive); color: var(--cream); }
-.music-collapsed { border-radius: 50%; }
-.music-expanded { max-width: calc(100vw - 16px); }
-.music-expanded .music-copy { max-width: 120px; }
-.music-main, .music-mute { width: 44px; height: 44px; }
+@media (max-width: 600px) {
+  .music-player { right: max(8px, env(safe-area-inset-right)); bottom: max(8px, env(safe-area-inset-bottom)); max-width: calc(100vw - 16px); }
+  .music-details { gap: 7px; }
+  .music-copy { max-width: 104px; flex-basis: 104px; }
+  .music-title { font-size: 11px; }
+  .music-artist { font-size: 10px; }
+  .music-listen { gap: 5px; padding: 0 9px; font-size: 11px; }
+  .music-listen svg { width: 15px; height: 15px; }
+}
+@media (max-width: 380px) {
+  .music-copy { max-width: 88px; flex-basis: 88px; }
+  .music-listen { gap: 4px; padding: 0 8px; font-size: 10px; }
+}
 @media (max-width: 760px) {
   .birthday-section, .notes-section, .meeting-section, .final-section { min-height: 0; }
   .birthday-section { padding: 70px 0 90px; }

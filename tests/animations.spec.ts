@@ -1,5 +1,7 @@
 import { expect, test, type Locator, type TestInfo } from "@playwright/test";
 
+const expectedMusicLink = "https://open.spotify.com/track/1JoTjzRF0z2nuuIB7S6gLL";
+
 async function activate(locator: Locator, testInfo: TestInfo) {
   if (testInfo.project.name.startsWith("mobile-")) {
     await locator.tap({ force: true });
@@ -37,6 +39,37 @@ test("opening envelope animates before transitioning to the birthday", async ({ 
   await expect(page.locator("#birthday")).toBeInViewport();
   await expect.poll(() => page.locator("#birthday").evaluate(element => Math.abs(element.getBoundingClientRect().top))).toBeLessThan(4);
   await expect(page.locator("#memories")).not.toBeInViewport();
+});
+
+test("music player offers the configured streaming link without local audio playback", async ({ page }, testInfo) => {
+  await enterBirthday(page, testInfo);
+
+  await expect(page.locator("audio")).toHaveCount(0);
+  const player = page.getByTestId("music-player");
+  await expect(player).toBeVisible();
+
+  const toggle = page.getByTestId("music-player-toggle");
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByTestId("music-details")).toHaveCount(0);
+  await activate(toggle, testInfo);
+
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByTestId("music-details")).toBeVisible();
+  await expect(page.locator(".music-title")).toHaveText("Until I Found You ♡");
+  await expect(page.locator(".music-artist")).toHaveText("Stephen Sanchez");
+
+  const listenLink = page.getByTestId("music-listen");
+  await expect(listenLink).toHaveAttribute("href", expectedMusicLink);
+  await expect(listenLink).toHaveAttribute("target", "_blank");
+  await expect(listenLink).toHaveAttribute("rel", "noopener noreferrer");
+  await expect(listenLink).toContainText("Listen to our song ♡");
+
+  const newPagePromise = page.context().waitForEvent("page");
+  await activate(listenLink, testInfo);
+  const newPage = await newPagePromise;
+  await expect.poll(() => newPage.url()).toContain("open.spotify.com");
+  await expect.poll(() => newPage.url()).toContain("1JoTjzRF0z2nuuIB7S6gLL");
+  await newPage.close();
 });
 
 test("birthday decorations animate and candles extinguish individually", async ({ page }, testInfo) => {
