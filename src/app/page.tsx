@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowDown, Heart, Mail, Music2, Pause, Play, Sparkles, Volume2, VolumeX, X
@@ -8,34 +8,125 @@ import {
 import { birthdayConfig as config } from "@/config/birthday";
 
 const candleCount = 5;
+
 const notePositions = [
-  { left: "20%", top: "27%", rotate: "-12deg" },
-  { left: "52%", top: "21%", rotate: "9deg" },
-  { left: "35%", top: "42%", rotate: "5deg" },
-  { left: "62%", top: "44%", rotate: "-8deg" },
-  { left: "17%", top: "57%", rotate: "8deg" },
-  { left: "46%", top: "62%", rotate: "-6deg" },
-  { left: "68%", top: "66%", rotate: "11deg" },
-  { left: "32%", top: "76%", rotate: "-9deg" }
+  { left: "20%", top: "27%", rotate: -12 },
+  { left: "52%", top: "21%", rotate: 9 },
+  { left: "35%", top: "42%", rotate: 5 },
+  { left: "62%", top: "44%", rotate: -8 },
+  { left: "17%", top: "57%", rotate: 8 },
+  { left: "46%", top: "62%", rotate: -6 },
+  { left: "68%", top: "66%", rotate: 11 },
+  { left: "32%", top: "76%", rotate: -9 }
 ];
 
+const hugParticles = [
+  { x: -88, y: -76, symbol: "♡", delay: 0 },
+  { x: -54, y: -112, symbol: "✦", delay: 0.04 },
+  { x: -18, y: -126, symbol: "♡", delay: 0.08 },
+  { x: 24, y: -120, symbol: "✧", delay: 0.02 },
+  { x: 67, y: -94, symbol: "♡", delay: 0.1 },
+  { x: 96, y: -54, symbol: "✦", delay: 0.06 },
+  { x: 78, y: 10, symbol: "♡", delay: 0.12 },
+  { x: -84, y: 20, symbol: "✧", delay: 0.08 }
+];
+
+const giftConfetti = Array.from({ length: 20 }, (_, index) => {
+  const angle = (index / 20) * Math.PI * 2;
+  const distance = 76 + (index % 4) * 17;
+  return {
+    id: index,
+    x: Math.round(Math.cos(angle) * distance),
+    y: Math.round(Math.sin(angle) * distance - 28),
+    rotate: index * 67,
+    color: ["#FFF4E4", "#E9A0B2", "#F4D9A0", "#526B32"][index % 4]
+  };
+});
+
 export default function BirthdayPage() {
-  const reduceMotion = useReducedMotion();
+  const reducedMotion = useReducedMotion() ?? false;
   const audioRef = useRef<HTMLAudioElement>(null);
+  const openingTimer = useRef<number | null>(null);
+  const bottleTimer = useRef<number | null>(null);
+  const giftTimer = useRef<number | null>(null);
+  const hugTimer = useRef<number | null>(null);
+
+  const [opening, setOpening] = useState(false);
   const [opened, setOpened] = useState(false);
   const [candles, setCandles] = useState<boolean[]>(Array(candleCount).fill(true));
   const [letterOpen, setLetterOpen] = useState(false);
   const [activeNote, setActiveNote] = useState<number | null>(null);
+  const [activeMemory, setActiveMemory] = useState<number | null>(null);
   const [bottleShaking, setBottleShaking] = useState(false);
   const [hugged, setHugged] = useState(false);
+  const [hugBurst, setHugBurst] = useState(0);
+  const [hugParticlesVisible, setHugParticlesVisible] = useState(false);
+  const [giftShaking, setGiftShaking] = useState(false);
   const [giftOpened, setGiftOpened] = useState(false);
+  const [giftBurst, setGiftBurst] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(false);
   const [audioUnavailable, setAudioUnavailable] = useState(false);
 
+  useEffect(() => {
+    const elements = Array.from(document.querySelectorAll<HTMLElement>("[data-reveal]"));
+
+    if (reducedMotion || !("IntersectionObserver" in window)) {
+      document.documentElement.classList.remove("motion-ready");
+      elements.forEach((element) => element.classList.add("is-visible"));
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.12, rootMargin: "0px 0px -36px 0px" }
+    );
+
+    document.documentElement.classList.add("motion-ready");
+    elements.forEach((element) => observer.observe(element));
+
+    return () => observer.disconnect();
+  }, [reducedMotion]);
+
+  useEffect(() => {
+    if (activeNote === null && activeMemory === null) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setActiveNote(null);
+        setActiveMemory(null);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [activeNote, activeMemory]);
+
+  useEffect(() => {
+    return () => {
+      if (openingTimer.current !== null) window.clearTimeout(openingTimer.current);
+      if (bottleTimer.current !== null) window.clearTimeout(bottleTimer.current);
+      if (giftTimer.current !== null) window.clearTimeout(giftTimer.current);
+      if (hugTimer.current !== null) window.clearTimeout(hugTimer.current);
+    };
+  }, []);
+
   const scrollTo = (id: string) => {
     document.getElementById(id)?.scrollIntoView({
-      behavior: reduceMotion ? "auto" : "smooth",
+      behavior: reducedMotion ? "auto" : "smooth",
       block: "start"
     });
   };
@@ -51,10 +142,12 @@ export default function BirthdayPage() {
   };
 
   const openEnvelope = () => {
-    if (opened) return;
-    setOpened(true);
+    if (opening || opened) return;
+    setOpening(true);
     startMusic();
-    window.setTimeout(() => scrollTo("birthday"), reduceMotion ? 100 : 950);
+    openingTimer.current = window.setTimeout(() => {
+      setOpened(true);
+    }, reducedMotion ? 0 : 1050);
   };
 
   const toggleMusic = () => {
@@ -83,15 +176,37 @@ export default function BirthdayPage() {
   };
 
   const shakeBottle = () => {
+    if (bottleTimer.current !== null) window.clearTimeout(bottleTimer.current);
     setBottleShaking(true);
     const choice = Math.floor(Math.random() * config.bottleNotes.length);
-    window.setTimeout(() => {
+    bottleTimer.current = window.setTimeout(() => {
       setBottleShaking(false);
       setActiveNote(choice);
-    }, reduceMotion ? 50 : 850);
+    }, reducedMotion ? 0 : 880);
+  };
+
+  const handleHug = () => {
+    setHugged(true);
+    setHugBurst((current) => current + 1);
+    setHugParticlesVisible(true);
+    if (hugTimer.current !== null) window.clearTimeout(hugTimer.current);
+    hugTimer.current = window.setTimeout(() => setHugParticlesVisible(false), reducedMotion ? 0 : 1050);
+  };
+
+  const handleGiftOpen = () => {
+    if (giftOpened || giftShaking) return;
+    setGiftShaking(true);
+    if (giftTimer.current !== null) window.clearTimeout(giftTimer.current);
+
+    giftTimer.current = window.setTimeout(() => {
+      setGiftShaking(false);
+      setGiftOpened(true);
+      setGiftBurst((current) => current + 1);
+    }, reducedMotion ? 0 : 680);
   };
 
   const currentNote = activeNote === null ? null : config.bottleNotes[activeNote];
+  const currentMemory = activeMemory === null ? null : config.gallery[activeMemory];
 
   return (
     <main className="site-shell">
@@ -108,49 +223,71 @@ export default function BirthdayPage() {
         }}
       />
 
-      <AnimatePresence>
+      <AnimatePresence onExitComplete={() => scrollTo("birthday")}>
         {!opened && (
           <motion.section
             className="opening-screen"
             key="opening"
-            initial={{ opacity: 1 }}
-            exit={{ opacity: 0, scale: 1.04 }}
-            transition={{ duration: reduceMotion ? 0 : 0.7 }}
+            initial={false}
+            exit={{ opacity: 0, scale: 1.035, y: -18 }}
+            transition={{ duration: reducedMotion ? 0 : 0.62, ease: [0.22, 0.8, 0.2, 1] }}
             aria-label="A birthday surprise for Abby"
+            data-testid="opening-screen"
           >
             <div className="opening-doodle doodle-one">✿</div>
             <div className="opening-doodle doodle-two">♡</div>
             <div className="opening-doodle doodle-three">✧</div>
-            <motion.div
-              className="opening-content"
-              initial={{ y: 18, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              transition={{ duration: reduceMotion ? 0 : 0.7 }}
-            >
+            <motion.div className="opening-content" initial={false}>
               <span className="eyebrow opening-eyebrow">A little something, just for you</span>
               <h1>Hey, {config.herName}!</h1>
               <p className="opening-subtitle">{config.openingLine}</p>
-              <button className="envelope-button" onClick={openEnvelope} aria-label="Open your birthday surprise">
+              <button
+                className="envelope-button"
+                onClick={openEnvelope}
+                aria-label={opening ? "Opening your birthday surprise" : "Open your birthday surprise"}
+                disabled={opening}
+                data-testid="open-envelope"
+              >
                 <motion.span
                   className="envelope-art"
-                  animate={reduceMotion ? {} : { y: [0, -9, 0], rotate: [0, 1.2, 0] }}
-                  transition={{ duration: 3.8, repeat: Infinity, ease: "easeInOut" }}
+                  animate={opening
+                    ? { y: 0, rotate: 0, scale: 1.02 }
+                    : reducedMotion
+                      ? { y: 0, rotate: 0 }
+                      : { y: [0, -9, 0], rotate: [0, 1.2, 0] }}
+                  transition={opening
+                    ? { duration: reducedMotion ? 0 : 0.8, ease: [0.2, 0.8, 0.2, 1] }
+                    : { duration: 3.8, repeat: Infinity, ease: "easeInOut" }}
+                  data-testid="envelope-art"
                 >
                   <span className="envelope-back" />
-                  <span className="envelope-letter">
+                  <motion.span
+                    className="envelope-letter"
+                    style={{ zIndex: opening ? 6 : 2 }}
+                    animate={opening ? { y: -132, scale: 1.04, opacity: 1 } : { y: 0, scale: 1, opacity: 1 }}
+                    transition={{ duration: reducedMotion ? 0 : 0.82, delay: reducedMotion ? 0 : 0.08, ease: [0.2, 0.8, 0.2, 1] }}
+                    data-testid="envelope-letter"
+                  >
                     <span>For {config.herName}</span>
                     <Heart size={20} fill="currentColor" />
-                  </span>
+                  </motion.span>
                   <motion.span
                     className="envelope-flap"
-                    animate={opened ? { rotateX: 180 } : { rotateX: 0 }}
-                    transition={{ duration: 0.55 }}
+                    animate={{ rotateX: opening ? -180 : 0 }}
+                    transition={{ duration: reducedMotion ? 0 : 0.68, ease: [0.2, 0.8, 0.2, 1] }}
+                    data-testid="envelope-flap"
                   />
                   <span className="envelope-front" />
-                  <span className="envelope-seal"><Heart size={25} fill="currentColor" /></span>
+                  <motion.span
+                    className="envelope-seal"
+                    animate={opening ? { scale: 0.72, opacity: 0, rotate: -18 } : { scale: 1, opacity: 1, rotate: 0 }}
+                    transition={{ duration: reducedMotion ? 0 : 0.28, delay: reducedMotion ? 0 : 0.12 }}
+                  >
+                    <Heart size={25} fill="currentColor" />
+                  </motion.span>
                   <span className="envelope-flower">✿</span>
                 </motion.span>
-                <span className="envelope-cta">Open your surprise ♡</span>
+                <span className="envelope-cta">{opening ? "Opening your surprise..." : "Open your surprise ♡"}</span>
               </button>
               <p className="tiny-note">P.S. This little world was made for you.</p>
             </motion.div>
@@ -182,7 +319,7 @@ export default function BirthdayPage() {
           </svg>
         </div>
         <div className="section-inner birthday-inner">
-          <motion.div className="party-scene" initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: reduceMotion ? 0 : 0.7 }}>
+          <div className="party-scene" data-reveal data-testid="party-scene">
             <div className="balloon balloon-pink"><span /></div>
             <div className="balloon balloon-cream"><span /></div>
             <div className="balloon balloon-rose"><span /></div>
@@ -190,17 +327,32 @@ export default function BirthdayPage() {
             <div className="party-sparkle sparkle-b">✧</div>
             <div className="party-sparkle sparkle-c">♡</div>
             <div className="party-hat">🎉</div>
-            <div className="cake-illustration" aria-label="Birthday cake with five candles">
+            <div className="cake-illustration" aria-label="Birthday cake with five candles" data-testid="birthday-cake">
               <div className="cake-candles">
                 {candles.map((lit, index) => (
                   <button
                     key={index}
-                    className={"candle " + (lit ? "is-lit" : "is-out")}
+                    className="candle-button"
                     onClick={() => extinguishCandle(index)}
-                    aria-label={(lit ? "Extinguish" : "Candle") + " candle " + (index + 1)}
+                    aria-label={lit ? "Extinguish candle " + (index + 1) : "Candle " + (index + 1) + " extinguished"}
                     disabled={!lit}
+                    data-testid={"candle-" + (index + 1)}
+                    aria-pressed={!lit}
                   >
-                    {lit && <span className="flame" />}
+                    <span className={"candle-stick " + (lit ? "is-lit" : "is-out")}>
+                      <AnimatePresence initial={false}>
+                        {lit && (
+                          <motion.span
+                            className="flame"
+                            key="flame"
+                            initial={{ opacity: 0, scale: 0.4, y: 5 }}
+                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                            exit={{ opacity: 0, scale: 0.15, y: -12 }}
+                            transition={{ duration: reducedMotion ? 0 : 0.28 }}
+                          />
+                        )}
+                      </AnimatePresence>
+                    </span>
                   </button>
                 ))}
               </div>
@@ -209,21 +361,19 @@ export default function BirthdayPage() {
               <div className="cake-bottom"><span>♡</span><span>✿</span><span>♡</span></div>
               <div className="cake-plate" />
             </div>
-            <div className="confetti confetti-one" />
-            <div className="confetti confetti-two" />
-            <div className="confetti confetti-three" />
-            <div className="confetti confetti-four" />
-            <div className="confetti confetti-five" />
-          </motion.div>
-          <motion.div className="birthday-copy" initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: reduceMotion ? 0 : 0.12 }}>
+            {Array.from({ length: 12 }, (_, index) => (
+              <span key={index} className={"confetti confetti-" + (index + 1)} aria-hidden="true" data-testid="birthday-confetti" />
+            ))}
+          </div>
+          <div className="birthday-copy" data-reveal>
             <span className="eyebrow cream-eyebrow">the day we get to celebrate you</span>
             <h2 className="birthday-title">{config.birthdayHeadline}</h2>
             <p className="birthday-subtitle">{config.birthdaySubheading}</p>
             <p className="birthday-intro">{config.birthdayIntroduction}</p>
             <p className="wish-instruction">Make a wish! And no cheating by wishing for unlimited shopping. ♡</p>
-            <div className="candle-progress" aria-live="polite">
+            <div className="candle-progress" aria-live="polite" data-testid="candle-progress">
               {candles.every((lit) => !lit) ? (
-                <motion.p initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="wish-message">
+                <motion.p initial={false} animate={reducedMotion ? {} : { opacity: [0.5, 1], scale: [0.98, 1] }} transition={{ duration: 0.55 }} className="wish-message">
                   {config.birthdayWish}
                 </motion.p>
               ) : (
@@ -231,7 +381,7 @@ export default function BirthdayPage() {
               )}
             </div>
             <button className="button button-cream" onClick={() => scrollTo("memories")}>Our seven months <ArrowDown size={16} /></button>
-          </motion.div>
+          </div>
         </div>
         <div className="icing-bottom" aria-hidden="true">
           <svg viewBox="0 0 1440 100" preserveAspectRatio="none">
@@ -242,92 +392,118 @@ export default function BirthdayPage() {
 
       <section id="memories" className="memories-section section-cream">
         <div className="section-inner">
-          <motion.div className="section-heading" initial={{ opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
+          <div className="section-heading" data-reveal>
             <span className="eyebrow olive-eyebrow">a little scrapbook of us</span>
             <h2>{config.relationshipHeading} <span className="heading-heart">♡</span></h2>
             <p>{config.relationshipIntro}</p>
-          </motion.div>
+          </div>
           <div className="polaroid-grid">
             {config.gallery.map((memory, index) => (
-              <motion.figure
+              <figure
                 className={"polaroid polaroid-" + (index + 1)}
                 key={memory.id}
-                initial={{ opacity: 0, y: 22, rotate: index % 2 === 0 ? -4 : 4 }}
-                whileInView={{ opacity: 1, y: 0, rotate: index % 2 === 0 ? -2 : 2 }}
-                viewport={{ once: true, amount: 0.2 }}
-                transition={{ delay: reduceMotion ? 0 : index * 0.06, duration: reduceMotion ? 0 : 0.45 }}
+                data-reveal="photo"
+                data-testid={"memory-" + (index + 1)}
+                style={{ transitionDelay: reducedMotion ? "0ms" : index * 85 + "ms" }}
               >
-                <div className="polaroid-photo">
-                  {memory.image ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={memory.image} alt={memory.label} loading="lazy" />
-                  ) : (
-                    <div className="photo-placeholder">
-                      <span className="placeholder-sparkle">✧</span>
-                      <Heart size={28} strokeWidth={1.3} />
-                      <span>Add our photo</span>
-                    </div>
-                  )}
-                </div>
-                <figcaption>
-                  <span className="polaroid-label">{memory.label}</span>
-                  <span>{memory.caption}</span>
-                </figcaption>
+                <motion.button
+                  type="button"
+                  className="polaroid-open"
+                  onClick={() => setActiveMemory(index)}
+                  whileHover={reducedMotion ? {} : { scale: 1.035, rotate: 0, y: -5 }}
+                  whileTap={reducedMotion ? {} : { scale: 0.96 }}
+                  transition={{ duration: reducedMotion ? 0 : 0.2 }}
+                  aria-label={"Open scrapbook memory: " + memory.label}
+                  data-testid="memory-open"
+                >
+                  <div className="polaroid-photo">
+                    {memory.image ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={memory.image} alt={memory.label} loading="lazy" />
+                    ) : (
+                      <div className="photo-placeholder">
+                        <span className="placeholder-sparkle">✧</span>
+                        <Heart size={28} strokeWidth={1.3} />
+                        <span>Add our photo</span>
+                      </div>
+                    )}
+                  </div>
+                  <span className="polaroid-caption">
+                    <span className="polaroid-label">{memory.label}</span>
+                    <span>{memory.caption}</span>
+                  </span>
+                </motion.button>
                 <span className="tape" aria-hidden="true" />
-              </motion.figure>
+              </figure>
             ))}
           </div>
-          <p className="gallery-note"><Sparkles size={15} /> Your real photos and screenshots can be added in <code>src/config/birthday.ts</code>.</p>
+          <p className="gallery-note" data-reveal><Sparkles size={15} /> Your real photos and screenshots can be added in <code>src/config/birthday.ts</code>.</p>
           <button className="button button-olive" onClick={() => scrollTo("letter")}>A letter for you <ArrowDown size={16} /></button>
         </div>
       </section>
 
       <section id="letter" className="letter-section section-olive">
         <div className="section-inner letter-inner">
-          <motion.div className="section-heading section-heading-light" initial={{ opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
+          <div className="section-heading section-heading-light" data-reveal>
             <span className="eyebrow cream-eyebrow">from my heart to yours</span>
             <h2>{config.letterHeading}</h2>
             <p>A little letter, tucked inside just for you.</p>
-          </motion.div>
-          <div className={"letter-envelope " + (letterOpen ? "letter-is-open" : "")}>
+          </div>
+          <div className={"letter-envelope " + (letterOpen ? "letter-is-open" : "")} data-reveal data-testid="letter-envelope">
             <div className="letter-envelope-back" />
-            <AnimatePresence mode="wait">
+            <AnimatePresence mode="wait" initial={false}>
               {letterOpen ? (
                 <motion.article
                   key="letter"
                   className="letter-paper"
-                  initial={{ opacity: 0, y: 45, scale: 0.94 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 20 }}
-                  transition={{ duration: reduceMotion ? 0 : 0.55 }}
+                  initial={{ opacity: 0, y: 52, scale: 0.97, rotateX: -5 }}
+                  animate={{ opacity: 1, y: 0, scale: 1, rotateX: 0 }}
+                  exit={{ opacity: 0, y: 18, scale: 0.98 }}
+                  transition={{ duration: reducedMotion ? 0 : 0.72, ease: [0.2, 0.8, 0.2, 1] }}
+                  data-testid="letter-paper"
                 >
                   <span className="letter-stamp">♡</span>
                   <p className="letter-dear">Dear {config.herName},</p>
-                  {config.letterParagraphs.map((paragraph, index) => (
-                    <motion.p
-                      key={index}
-                      className="letter-paragraph"
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      transition={{ delay: reduceMotion ? 0 : 0.22 + index * 0.16 }}
-                    >
-                      {paragraph}
-                    </motion.p>
+                  {config.letterParagraphs.map((paragraph, paragraphIndex) => (
+                    <p className="letter-paragraph" key={paragraphIndex}>
+                      <span className="sr-only">{paragraph}</span>
+                      <span aria-hidden="true">
+                        {paragraph.split(/(\s+)/).map((word, wordIndex) => (
+                          <motion.span
+                            key={wordIndex}
+                            initial={reducedMotion ? false : { opacity: 0, y: 3 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{
+                              duration: reducedMotion ? 0 : 0.18,
+                              delay: reducedMotion ? 0 : paragraphIndex * 0.24 + wordIndex * 0.012
+                            }}
+                          >
+                            {word}
+                          </motion.span>
+                        ))}
+                      </span>
+                    </p>
                   ))}
                   <p className="letter-signoff">{config.letterClosing}<br />With love,<br /><span>{config.myName} ♡</span></p>
                   <div className="letter-flower">✿</div>
                 </motion.article>
               ) : (
-                <motion.div key="closed" className="letter-cover" initial={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+                <motion.div key="closed" className="letter-cover" initial={false} exit={{ opacity: 0, y: -12 }} transition={{ duration: reducedMotion ? 0 : 0.24 }}>
                   <Mail size={35} strokeWidth={1.2} />
                   <span>A letter for {config.herName}</span>
                   <span className="letter-cover-heart">♡</span>
                 </motion.div>
               )}
             </AnimatePresence>
-            {!letterOpen && <div className="letter-flap" />}
+            <motion.div
+              className={"letter-flap " + (letterOpen ? "letter-flap-open" : "")}
+              animate={{ rotateX: letterOpen ? -180 : 0 }}
+              transition={{ duration: reducedMotion ? 0 : 0.72, ease: [0.2, 0.8, 0.2, 1] }}
+              style={{ zIndex: letterOpen ? 1 : 3 }}
+              data-testid="letter-flap"
+            />
           </div>
-          <button className="button button-blush" onClick={() => setLetterOpen((value) => !value)}>
+          <button className="button button-blush" onClick={() => setLetterOpen((value) => !value)} data-testid="letter-toggle">
             {letterOpen ? "Fold the letter ♡" : "Open your letter ♡"}
           </button>
           <button className="text-link light-link" onClick={() => scrollTo("notes")}>There are more little things <ArrowDown size={15} /></button>
@@ -336,42 +512,70 @@ export default function BirthdayPage() {
 
       <section id="notes" className="notes-section section-pink">
         <div className="section-inner notes-inner">
-          <motion.div className="section-heading" initial={{ opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
+          <div className="section-heading" data-reveal>
             <span className="eyebrow olive-eyebrow">tiny pieces of affection</span>
             <h2>{config.bottleHeading}</h2>
             <p>{config.bottleSubtitle}</p>
             <span className="notes-hint">Tap any little note, or give the bottle a shake.</span>
-          </motion.div>
+          </div>
           <motion.div
-            className={"message-bottle " + (bottleShaking ? "bottle-shaking" : "")}
-            animate={bottleShaking && !reduceMotion ? { rotate: [-5, 5, -4, 4, 0], x: [-4, 4, -3, 3, 0] } : {}}
-            transition={{ duration: 0.8 }}
+            className="message-bottle"
+            animate={bottleShaking
+              ? reducedMotion
+                ? { rotate: 0, x: 0, y: 0 }
+                : { rotate: [0, -12, 10, -9, 7, -4, 0], x: [0, -8, 7, -6, 4, -2, 0], y: [0, -3, 2, -2, 1, 0, 0] }
+              : reducedMotion
+                ? { rotate: 0, x: 0, y: 0 }
+                : { y: [0, -7, 0], rotate: [0, 1.1, 0] }}
+            transition={bottleShaking
+              ? { duration: reducedMotion ? 0 : 0.88, ease: "easeInOut" }
+              : { duration: 4.2, repeat: reducedMotion ? 0 : Infinity, ease: "easeInOut" }}
+            data-shaking={bottleShaking ? "true" : "false"}
+            data-reveal
+            data-testid="message-bottle"
           >
             <div className="bottle-neck" />
             <div className="bottle-lip" />
             <div className="bottle-body">
               <div className="bottle-shine" />
               {config.bottleNotes.map((note, index) => (
-                <button
+                <motion.button
+                  type="button"
                   className="tiny-note-paper"
                   key={note.id}
                   style={{
                     left: notePositions[index].left,
                     top: notePositions[index].top,
-                    transform: "rotate(" + notePositions[index].rotate + ")",
+                    rotate: notePositions[index].rotate,
                     backgroundColor: note.color
                   }}
+                  animate={bottleShaking
+                    ? reducedMotion
+                      ? { x: 0, y: 0, rotate: notePositions[index].rotate }
+                      : {
+                          x: [0, index % 2 === 0 ? -10 : 10, index % 2 === 0 ? 8 : -8, 0],
+                          y: [0, index % 2 === 0 ? -9 : 9, index % 2 === 0 ? 7 : -7, 0],
+                          rotate: [notePositions[index].rotate, notePositions[index].rotate + 18, notePositions[index].rotate - 14, notePositions[index].rotate]
+                        }
+                    : reducedMotion
+                      ? { x: 0, y: 0, rotate: notePositions[index].rotate }
+                      : { y: [0, index % 2 === 0 ? -3 : 3, 0] }}
+                  transition={bottleShaking
+                    ? { duration: reducedMotion ? 0 : 0.88, ease: "easeInOut" }
+                    : { duration: 2.5 + index * 0.12, repeat: reducedMotion ? 0 : Infinity, delay: index * 0.08, ease: "easeInOut" }}
                   onClick={() => setActiveNote(index)}
+                  whileTap={reducedMotion ? {} : { scale: 1.16 }}
                   aria-label={"Open note " + note.id + ": " + note.title}
+                  data-testid={"bottle-note-" + note.id}
                 >
                   <span>{note.symbol}</span>
-                </button>
+                </motion.button>
               ))}
               <div className="bottle-label">for you <Heart size={14} fill="currentColor" /></div>
             </div>
             <div className="bottle-base" />
           </motion.div>
-          <button className="button button-olive shake-button" onClick={shakeBottle}>
+          <button className="button button-olive shake-button" onClick={shakeBottle} data-testid="shake-bottle">
             <Sparkles size={17} /> Shake the bottle
           </button>
           <p className="discover-count">8 little notes, all waiting to be found ♡</p>
@@ -387,27 +591,59 @@ export default function BirthdayPage() {
 
       <section id="hug" className="hug-section section-cream">
         <div className="section-inner hug-inner">
-          <motion.div className="section-heading" initial={{ opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
+          <div className="section-heading" data-reveal>
             <span className="eyebrow olive-eyebrow">a hug across the miles</span>
             <h2>{config.hugHeading}</h2>
             <p>{config.hugPrompt}</p>
-          </motion.div>
-          <motion.button
-            className={"big-heart " + (hugged ? "heart-hugged" : "")}
-            onClick={() => setHugged(true)}
-            whileTap={reduceMotion ? {} : { scale: 0.88 }}
-            animate={hugged && !reduceMotion ? { scale: [1, 1.16, 1] } : {}}
-            transition={{ duration: 0.55 }}
-            aria-label="Tap to receive a virtual hug"
-          >
-            <Heart size={104} fill="currentColor" strokeWidth={1} />
-            <span className="heart-sparkle heart-sparkle-one">✦</span>
-            <span className="heart-sparkle heart-sparkle-two">♡</span>
-            <span className="heart-sparkle heart-sparkle-three">✧</span>
-          </motion.button>
+          </div>
+          <div className="hug-animation-wrap" data-reveal>
+            <AnimatePresence>
+              {hugParticlesVisible && (
+                <motion.div className="hug-particles" key={hugBurst} aria-hidden="true" data-testid="hug-particles">
+                  {hugParticles.map((particle, index) => (
+                    <motion.span
+                      key={hugBurst + "-" + index}
+                      className="hug-particle"
+                      initial={{ opacity: 0, scale: 0.3, x: 0, y: 0 }}
+                      animate={{ opacity: [0, 1, 0], scale: [0.3, 1, 0.65], x: particle.x, y: particle.y }}
+                      transition={{ duration: reducedMotion ? 0 : 0.9, delay: reducedMotion ? 0 : particle.delay, ease: "easeOut" }}
+                    >
+                      {particle.symbol}
+                    </motion.span>
+                  ))}
+                </motion.div>
+              )}
+            </AnimatePresence>
+            <motion.button
+              key={hugBurst}
+              className={"big-heart " + (hugged ? "heart-hugged" : "")}
+              onClick={handleHug}
+              whileTap={reducedMotion ? {} : { scale: 0.88 }}
+              animate={hugged
+                ? { scale: [1, 1.17, 1], rotate: [0, -4, 4, 0] }
+                : reducedMotion
+                  ? { scale: 1 }
+                  : { scale: [1, 1.045, 1] }}
+              transition={{ duration: hugged ? (reducedMotion ? 0 : 0.72) : 1.8, repeat: hugged || reducedMotion ? 0 : Infinity, ease: "easeInOut" }}
+              aria-label="Tap to receive a virtual hug"
+              data-testid="hug-heart"
+            >
+              <Heart size={104} fill="currentColor" strokeWidth={1} />
+              <span className="heart-sparkle heart-sparkle-one">✦</span>
+              <span className="heart-sparkle heart-sparkle-two">♡</span>
+              <span className="heart-sparkle heart-sparkle-three">✧</span>
+            </motion.button>
+          </div>
           <AnimatePresence>
             {hugged && (
-              <motion.div className="hug-message" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+              <motion.div
+                className="hug-message"
+                initial={{ opacity: 0, y: 14, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 8 }}
+                transition={{ duration: reducedMotion ? 0 : 0.42 }}
+                data-testid="hug-message"
+              >
                 {config.hugMessage}
               </motion.div>
             )}
@@ -418,14 +654,17 @@ export default function BirthdayPage() {
       </section>
 
       <section id="meeting" className="meeting-section">
-        <div className="night-sky">
-          <div className="moon">☾</div>
+        <div className="night-sky" aria-hidden="true">
+          <div className="moon" data-testid="moon">☾</div>
           {Array.from({ length: 18 }, (_, index) => (
-            <span key={index} className={"night-star night-star-" + (index + 1)}>✦</span>
+            <span key={index} className={"night-star night-star-" + (index + 1)} data-testid="night-star">✦</span>
           ))}
-          <div className="connected-stars"><span /><i /><span /></div>
+          {Array.from({ length: 8 }, (_, index) => (
+            <span key={index} className={"sky-particle sky-particle-" + (index + 1)} data-testid="sky-particle" />
+          ))}
+          <div className="connected-stars" data-testid="connected-stars"><span /><i /><span /></div>
         </div>
-        <div className="section-inner meeting-inner">
+        <div className="section-inner meeting-inner" data-reveal>
           <span className="eyebrow cream-eyebrow">a little hope on the horizon</span>
           <h2>{config.meetHeading}</h2>
           <p>{config.meetMessage}</p>
@@ -436,21 +675,65 @@ export default function BirthdayPage() {
 
       <section id="final" className="final-section section-pink">
         <div className="section-inner final-inner">
-          <motion.div className="section-heading" initial={{ opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
+          <div className="section-heading" data-reveal>
             <span className="eyebrow olive-eyebrow">just when you thought we were done</span>
             <h2>{config.finalHeading}</h2>
             <p>I saved one last little thing for you.</p>
-          </motion.div>
-          <button className={"gift-box " + (giftOpened ? "gift-is-open" : "")} onClick={() => setGiftOpened(true)} aria-label="Open the final birthday gift">
-            <motion.span className="gift-lid" animate={giftOpened && !reduceMotion ? { y: -52, rotate: -16, x: 14 } : {}} transition={{ duration: 0.55 }} />
+          </div>
+          <motion.button
+            className={"gift-box " + (giftShaking ? "gift-is-shaking" : "") + (giftOpened ? " gift-is-open" : "")}
+            onClick={handleGiftOpen}
+            animate={giftOpened
+              ? { y: 0 }
+              : reducedMotion
+                ? { y: 0 }
+                : { y: [0, -5, 0] }}
+            transition={{ duration: giftOpened || reducedMotion ? 0 : 2.8, repeat: giftOpened || reducedMotion ? 0 : Infinity, ease: "easeInOut" }}
+            aria-label={giftOpened ? "Birthday gift opened" : giftShaking ? "Opening birthday gift" : "Open the final birthday gift"}
+            disabled={giftOpened || giftShaking}
+            data-testid="gift-box"
+          >
+            <motion.span
+              className="gift-lid"
+              animate={giftOpened
+                ? { y: -58, rotate: -18, x: 18, opacity: 0.96 }
+                : giftShaking && !reducedMotion
+                  ? { rotate: [0, -5, 5, -4, 4, 0] }
+                  : { y: 0, rotate: 0, x: 0, opacity: 1 }}
+              transition={{ duration: reducedMotion ? 0 : giftOpened ? 0.62 : 0.58, ease: [0.2, 0.8, 0.2, 1] }}
+              data-testid="gift-lid"
+            />
             <span className="gift-box-body"><span className="gift-ribbon-vertical" /><span className="gift-ribbon-horizontal" /></span>
             <span className="gift-bow">♡</span>
-            {giftOpened && <span className="gift-confetti">✦　♡　✧　✿</span>}
-          </button>
+            <AnimatePresence>
+              {giftOpened && (
+                <motion.span className="gift-confetti" key={giftBurst} aria-hidden="true" data-testid="gift-confetti">
+                  {giftConfetti.map((piece) => (
+                    <motion.span
+                      key={piece.id}
+                      className="gift-confetti-piece"
+                      style={{ backgroundColor: piece.color }}
+                      initial={{ opacity: 0, scale: 0.35, x: 0, y: 0 }}
+                      animate={reducedMotion
+                        ? { opacity: 1, scale: 1, x: piece.x, y: piece.y, rotate: piece.rotate }
+                        : { opacity: [0, 1, 0], scale: [0.35, 1, 0.55], x: piece.x, y: piece.y, rotate: piece.rotate }}
+                      transition={{ duration: reducedMotion ? 0 : 1.25, ease: "easeOut", delay: reducedMotion ? 0 : (piece.id % 5) * 0.018 }}
+                    />
+                  ))}
+                </motion.span>
+              )}
+            </AnimatePresence>
+          </motion.button>
           <p className="gift-hint">{giftOpened ? "A little something from me to you ♡" : "Tap to open your last surprise"}</p>
           <AnimatePresence>
             {giftOpened && (
-              <motion.article className="final-message-card" initial={{ opacity: 0, y: 20, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: reduceMotion ? 0 : 0.55 }}>
+              <motion.article
+                className="final-message-card"
+                initial={{ opacity: 0, y: 24, scale: 0.94 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ duration: reducedMotion ? 0 : 0.58, ease: "easeOut" }}
+                data-testid="gift-message"
+              >
                 <div className="final-card-flower">✿</div>
                 {config.finalMessage.map((paragraph, index) => (
                   <p key={index} className={index === 0 ? "final-message-title" : ""}>{paragraph}</p>
@@ -465,7 +748,15 @@ export default function BirthdayPage() {
 
       <AnimatePresence>
         {currentNote && (
-          <motion.div className="note-modal-backdrop" role="presentation" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setActiveNote(null)}>
+          <motion.div
+            className="note-modal-backdrop"
+            role="presentation"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setActiveNote(null)}
+            data-testid="note-backdrop"
+          >
             <motion.article
               className="note-modal"
               role="dialog"
@@ -476,6 +767,7 @@ export default function BirthdayPage() {
               exit={{ opacity: 0, y: 15, scale: 0.96 }}
               onClick={(event) => event.stopPropagation()}
               style={{ backgroundColor: currentNote.color }}
+              data-testid="note-dialog"
             >
               <button className="modal-close" onClick={() => setActiveNote(null)} aria-label="Close note"><X size={19} /></button>
               <span className="modal-note-symbol">{currentNote.symbol}</span>
@@ -486,6 +778,47 @@ export default function BirthdayPage() {
                 <button className="button button-olive" onClick={() => setActiveNote((activeNote! + 1) % config.bottleNotes.length)}>Another little note</button>
                 <button className="modal-done" onClick={() => setActiveNote(null)}>Close ♡</button>
               </div>
+            </motion.article>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {currentMemory && (
+          <motion.div
+            className="photo-lightbox-backdrop"
+            role="presentation"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setActiveMemory(null)}
+            data-testid="photo-lightbox"
+          >
+            <motion.article
+              className="photo-lightbox"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="photo-lightbox-title"
+              initial={{ opacity: 0, y: 24, scale: 0.92, rotate: -1.5 }}
+              animate={{ opacity: 1, y: 0, scale: 1, rotate: 0 }}
+              exit={{ opacity: 0, y: 14, scale: 0.96 }}
+              transition={{ duration: reducedMotion ? 0 : 0.38 }}
+              onClick={(event) => event.stopPropagation()}
+            >
+              <button className="modal-close" onClick={() => setActiveMemory(null)} aria-label="Close photo" data-testid="photo-lightbox-close"><X size={19} /></button>
+              <div className="lightbox-photo">
+                {currentMemory.image ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={currentMemory.image} alt={currentMemory.label} />
+                ) : (
+                  <div className="photo-placeholder lightbox-placeholder">
+                    <Heart size={42} strokeWidth={1.2} />
+                    <span>Your favorite memory goes here ♡</span>
+                  </div>
+                )}
+              </div>
+              <h3 id="photo-lightbox-title">{currentMemory.label}</h3>
+              <p>{currentMemory.caption}</p>
             </motion.article>
           </motion.div>
         )}

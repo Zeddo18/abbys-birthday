@@ -1,0 +1,181 @@
+import { expect, test, type Locator, type TestInfo } from "@playwright/test";
+
+async function activate(locator: Locator, testInfo: TestInfo) {
+  if (testInfo.project.name === "mobile-iphone") {
+    await locator.tap({ force: true });
+  } else {
+    await locator.click({ force: true });
+  }
+}
+
+async function enterBirthday(page: import("@playwright/test").Page, testInfo: TestInfo) {
+  await page.goto("/");
+  await expect(page.getByTestId("open-envelope")).toBeVisible();
+  await activate(page.getByTestId("open-envelope"), testInfo);
+  await expect(page.getByTestId("opening-screen")).toHaveCount(0);
+  await expect(page.locator("#birthday")).toBeInViewport();
+  await expect(page.getByTestId("party-scene")).toHaveClass(/is-visible/);
+}
+
+test("opening envelope animates before transitioning to the birthday", async ({ page }, testInfo) => {
+  await page.goto("/");
+  const envelope = page.getByTestId("envelope-art");
+  await expect(envelope).toBeVisible();
+
+  const topBefore = await envelope.evaluate((element) => element.getBoundingClientRect().top);
+  await page.waitForTimeout(180);
+  const topAfter = await envelope.evaluate((element) => element.getBoundingClientRect().top);
+  expect(Math.abs(topAfter - topBefore)).toBeGreaterThan(0.5);
+
+  const flap = page.getByTestId("envelope-flap");
+  const flapBefore = await flap.evaluate((element) => getComputedStyle(element).transform);
+  await activate(page.getByTestId("open-envelope"), testInfo);
+  await expect.poll(() => flap.evaluate((element) => getComputedStyle(element).transform)).not.toBe(flapBefore);
+  await expect(page.getByTestId("opening-screen")).toHaveCount(0);
+  await expect(page.locator("#birthday")).toBeInViewport();
+});
+
+test("birthday decorations animate and candles extinguish individually", async ({ page }, testInfo) => {
+  await enterBirthday(page, testInfo);
+
+  const balloon = page.locator(".balloon-pink");
+  const confetti = page.getByTestId("birthday-confetti");
+  const flame = page.locator(".flame").first();
+  expect(await balloon.evaluate((element) => getComputedStyle(element).animationName)).toContain("float");
+  expect(await confetti.first().evaluate((element) => getComputedStyle(element).animationName)).toContain("confetti-fall");
+  expect(await flame.evaluate((element) => getComputedStyle(element).animationName)).toContain("flicker");
+  await expect(confetti).toHaveCount(12);
+
+  const first = page.getByTestId("candle-1");
+  const second = page.getByTestId("candle-2");
+  await activate(first, testInfo);
+  await expect(first).toBeDisabled();
+  await expect(first).toHaveAttribute("aria-pressed", "true");
+  await expect(second).toBeEnabled();
+
+  for (let index = 2; index <= 5; index += 1) {
+    await activate(page.getByTestId("candle-" + index), testInfo);
+  }
+  await expect(page.locator(".wish-message")).toContainText("May this new year bring you gentle days");
+});
+
+test("scrapbook cards reveal in view and open a closable lightbox", async ({ page }, testInfo) => {
+  await enterBirthday(page, testInfo);
+  await page.locator("#memories").scrollIntoViewIfNeeded();
+
+  const firstCard = page.getByTestId("memory-1");
+  await expect(firstCard).toHaveClass(/is-visible/);
+  await activate(page.getByTestId("memory-open").first(), testInfo);
+  await expect(page.getByTestId("photo-lightbox")).toBeVisible();
+  await expect(page.getByRole("dialog")).toContainText("A favorite moment");
+  await activate(page.getByTestId("photo-lightbox-close"), testInfo);
+  await expect(page.getByTestId("photo-lightbox")).toHaveCount(0);
+});
+
+test("letter flap opens and the full personal letter is revealed", async ({ page }, testInfo) => {
+  await enterBirthday(page, testInfo);
+  await page.locator("#letter").scrollIntoViewIfNeeded();
+
+  const flap = page.getByTestId("letter-flap");
+  const before = await flap.evaluate((element) => getComputedStyle(element).transform);
+  const letterToggle = page.getByTestId("letter-toggle");
+  await letterToggle.evaluate(element => element.scrollIntoView({block: "center", behavior: "instant"}));
+  await expect.poll(() => letterToggle.evaluate(element => {
+    const r = element.getBoundingClientRect();
+    return element.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+  })).toBe(true);
+  if (testInfo.project.name === "mobile-iphone") {
+    await letterToggle.tap();
+  } else {
+    await letterToggle.click();
+  }
+  await expect(page.getByTestId("letter-paper")).toBeVisible();
+  await expect(flap).toHaveClass(/letter-flap-open/);
+  await expect(page.getByTestId("letter-paper")).toContainText("we haven't met in person yet");
+  await expect.poll(() => flap.evaluate((element) => getComputedStyle(element).transform)).not.toBe(before);
+});
+
+test("message bottle visibly shakes, moves its notes, and reveals a note", async ({ page }, testInfo) => {
+  await enterBirthday(page, testInfo);
+  await page.locator("#notes").scrollIntoViewIfNeeded();
+
+  const bottle = page.getByTestId("message-bottle");
+  const note = page.getByTestId("bottle-note-1");
+  const before = await bottle.evaluate((element) => getComputedStyle(element).transform);
+  await activate(page.getByTestId("shake-bottle"), testInfo);
+  await expect(bottle).toHaveAttribute("data-shaking", "true");
+  await page.waitForTimeout(240);
+  const during = await bottle.evaluate((element) => getComputedStyle(element).transform);
+  expect(during).not.toBe(before);
+  await expect(page.getByTestId("note-dialog")).toBeVisible({ timeout: 4_000 });
+  await expect(page.getByTestId("note-dialog")).toContainText("a little note for you");
+  await activate(page.getByRole("button", { name: "Close ♡" }), testInfo);
+  await expect(page.getByTestId("note-dialog")).toHaveCount(0);
+  await expect(note).toBeVisible();
+});
+
+test("virtual hug pulses and reveals its message with floating hearts", async ({ page }, testInfo) => {
+  await enterBirthday(page, testInfo);
+  await page.locator("#hug").scrollIntoViewIfNeeded();
+  await activate(page.getByTestId("hug-heart"), testInfo);
+  await expect(page.getByTestId("hug-message")).toBeVisible();
+  await expect(page.getByTestId("hug-particles")).toBeVisible();
+  await expect(page.getByTestId("hug-particles").locator(".hug-particle")).toHaveCount(8);
+  expect(await page.getByTestId("hug-heart").locator("svg").evaluate((element) => getComputedStyle(element).animationName)).toContain("heartbeat");
+});
+
+test("night sky has animated stars, moon glow, connecting line, and particles", async ({ page }, testInfo) => {
+  await enterBirthday(page, testInfo);
+  await page.locator("#meeting").scrollIntoViewIfNeeded();
+
+  expect(await page.getByTestId("night-star").first().evaluate((element) => getComputedStyle(element).animationName)).toContain("twinkle");
+  expect(await page.getByTestId("moon").evaluate((element) => getComputedStyle(element).animationName)).toContain("moon-glow");
+  expect(await page.getByTestId("connected-stars").evaluate((element) => getComputedStyle(element, "::before").animationName)).toContain("star-line-pulse");
+  expect(await page.getByTestId("sky-particle").first().evaluate((element) => getComputedStyle(element).animationName)).toContain("sky-drift");
+});
+
+test("gift shakes before opening, bursts confetti, and reveals the final message", async ({ page }, testInfo) => {
+  await enterBirthday(page, testInfo);
+  await page.locator("#final").scrollIntoViewIfNeeded();
+
+  const gift = page.getByTestId("gift-box");
+  await activate(gift, testInfo);
+  await expect(gift).toHaveClass(/gift-is-shaking/);
+  expect(await gift.locator(".gift-box-body").evaluate((element) => getComputedStyle(element).animationName)).toContain("gift-rattle");
+  await expect(page.getByTestId("gift-message")).toBeVisible({ timeout: 4_000 });
+  await expect(page.getByTestId("gift-confetti").locator(".gift-confetti-piece")).toHaveCount(20);
+  await expect(page.getByTestId("gift-message")).toContainText("Happy Birthday, Abby!");
+});
+
+test("mobile layouts at 360, 390, and 430 pixels do not overflow horizontally", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile-iphone", "Mobile viewport coverage runs in the touch-enabled project.");
+
+  await page.goto("/");
+  for (const width of [360, 390, 430]) {
+    await page.setViewportSize({ width, height: 844 });
+    const dimensions = await page.evaluate(() => ({
+      viewport: window.innerWidth,
+      document: document.documentElement.scrollWidth,
+      body: document.body.scrollWidth
+    }));
+    expect(dimensions.document, "document overflows at " + width + "px").toBeLessThanOrEqual(dimensions.viewport);
+    expect(dimensions.body, "body overflows at " + width + "px").toBeLessThanOrEqual(dimensions.viewport);
+  }
+});
+
+test("reduced-motion mode keeps content and all main interactions usable", async ({ page }, testInfo) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await enterBirthday(page, testInfo);
+
+  expect(await page.locator(".balloon-pink").evaluate((element) => getComputedStyle(element).animationName)).toBe("none");
+  await activate(page.getByTestId("candle-1"), testInfo);
+  await expect(page.getByTestId("candle-1")).toBeDisabled();
+
+  await page.locator("#letter").scrollIntoViewIfNeeded();
+  await activate(page.getByTestId("letter-toggle"), testInfo);
+  await expect(page.getByTestId("letter-paper")).toBeVisible();
+
+  await page.locator("#final").scrollIntoViewIfNeeded();
+  await activate(page.getByTestId("gift-box"), testInfo);
+  await expect(page.getByTestId("gift-message")).toBeVisible();
+});
