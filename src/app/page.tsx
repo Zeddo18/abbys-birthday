@@ -93,6 +93,29 @@ export default function BirthdayPage() {
   }, [volume, muted]);
 
   useEffect(() => {
+    const videos = Array.from(document.querySelectorAll<HTMLVideoElement>("[data-testid='memory-video']"));
+    if (!("IntersectionObserver" in window)) return;
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        const video = entry.target as HTMLVideoElement;
+        if (entry.isIntersecting && entry.intersectionRatio >= 0.5) {
+          video.muted = true;
+          void video.play().catch(() => {
+            // Autoplay can be blocked by browser/device policy; native controls remain available.
+          });
+        } else {
+          video.pause();
+        }
+      });
+    }, { threshold: [0, 0.5, 1] });
+    videos.forEach((video) => observer.observe(video));
+    return () => {
+      observer.disconnect();
+      videos.forEach((video) => video.pause());
+    };
+  }, []);
+
+  useEffect(() => {
     const elements = Array.from(document.querySelectorAll<HTMLElement>("[data-reveal]"));
 
     if (reducedMotion || !("IntersectionObserver" in window)) {
@@ -620,6 +643,28 @@ export default function BirthdayPage() {
             ) : null)}
           </div>
           <button className="button button-olive" onClick={() => scrollTo("letter")}>A letter for you <ArrowDown size={16} /></button>
+        </div>
+      </section>
+
+      <section id="video-memories" className="video-memories-section section-cream">
+        <div className="section-inner">
+          <div className="section-heading" data-reveal>
+            <span className="eyebrow olive-eyebrow">little moments in motion</span>
+            <h2>Our Video Memories <span className="heading-heart">♡</span></h2>
+            <p>A few moments to replay whenever you want.</p>
+          </div>
+          <div className="video-memory-grid">
+            {config.videos.map((video) => (
+              <article className="video-memory-card" key={video.id} data-reveal data-testid="video-memory-card">
+                <div className="video-memory-frame">
+                  <video src={video.src} controls muted loop playsInline preload="metadata" data-testid="memory-video" aria-label={video.label} />
+                </div>
+                <h3>{video.label}</h3>
+                <p>{video.caption}</p>
+              </article>
+            ))}
+          </div>
+          <p className="video-autoplay-note">Videos play silently when they appear on screen. Use the video controls to turn the sound on.</p>
         </div>
       </section>
 
