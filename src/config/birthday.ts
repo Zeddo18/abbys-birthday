@@ -65,6 +65,7 @@ export const birthdayConfig = {
     title: "Until I Found You",
     artist: "Stephen Sanchez"
   },
+  musicAudioPath: "/audio/until-i-found-you.mp3",
   musicLink: "https://open.spotify.com/track/1JoTjzRF0z2nuuIB7S6gLL",
   gallery: [
     { id: "memory-1", image: "", caption: "Add a favorite picture or screenshot here.", label: "A favorite moment" },
