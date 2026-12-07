@@ -555,7 +555,7 @@ export default function BirthdayPage() {
           </button>
           <p className="discover-count">{config.bottleNotes.filter(note => !(note.id === 5 && note.title === "A memory to add")).length} little notes, all waiting to be found ♡</p>
           <div className="note-index" aria-label="All little notes">
-            {config.bottleNotes.map((note, index) => (
+            {config.bottleNotes.map((note, index) => note.id === 5 && note.title === "A memory to add" ? null : (
               <button key={note.id} onClick={() => setActiveNote(index)} className="note-index-button" aria-label={"Discover note " + note.id}>
                 {note.symbol}
               </button>
@@ -750,7 +750,7 @@ export default function BirthdayPage() {
               <h3 id="note-modal-title">{currentNote.title}</h3>
               <p>{currentNote.message}</p>
               <div className="modal-actions">
-                <button className="button button-olive" onClick={() => setActiveNote((activeNote! + 1) % config.bottleNotes.length)}>Another little note</button>
+                <button className="button button-olive" onClick={() => setActiveNote(() => { let next = (activeNote! + 1) % config.bottleNotes.length; if (config.bottleNotes[next].id === 5 && config.bottleNotes[next].title === "A memory to add") next = (next + 1) % config.bottleNotes.length; return next; })}>Another little note</button>
                 <button className="modal-done" onClick={() => setActiveNote(null)}>Close ♡</button>
               </div>
             </motion.article>

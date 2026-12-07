@@ -12,7 +12,7 @@ export default defineConfig({
     ? [["list"], ["html", { outputFolder: "playwright-report", open: "never" }]]
     : "list",
   use: {
-    baseURL: "http://127.0.0.1:3000",
+    baseURL: process.env.QA_BASE_URL || "http://127.0.0.1:3000",
     trace: "retain-on-failure",
     screenshot: "only-on-failure"
   },
@@ -24,9 +24,10 @@ export default defineConfig({
     {
       name: "mobile-iphone",
       use: { ...devices["iPhone 13"], browserName: "chromium" }
-    }
+    },
+    { name: "mobile-webkit", use: { ...devices["iPhone 13"], browserName: "webkit" } }
   ],
-  webServer: {
+  webServer: process.env.QA_BASE_URL ? undefined : {
     command: "npm run start",
     url: "http://127.0.0.1:3000",
     reuseExistingServer: !process.env.CI,
