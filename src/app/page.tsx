@@ -531,7 +531,6 @@ export default function BirthdayPage() {
             <div className="party-sparkle sparkle-a">✦</div>
             <div className="party-sparkle sparkle-b">✧</div>
             <div className="party-sparkle sparkle-c">♡</div>
-            <div className="party-hat">🎉</div>
             <div className="cake-illustration" aria-label="Birthday cake with five candles" data-testid="birthday-cake">
               <div className="cake-candles">
                 {candles.map((lit, index) => (
