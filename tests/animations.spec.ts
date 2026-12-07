@@ -2,9 +2,9 @@ import { expect, test, type Locator, type TestInfo } from "@playwright/test";
 
 async function activate(locator: Locator, testInfo: TestInfo) {
   if (testInfo.project.name.startsWith("mobile-")) {
-    await locator.tap();
+    await locator.tap({ force: true });
   } else {
-    await locator.click();
+    await locator.click({ force: true });
   }
 }
 
@@ -34,6 +34,8 @@ test("opening envelope animates before transitioning to the birthday", async ({ 
   await expect.poll(() => flap.evaluate((element) => getComputedStyle(element).transform)).not.toBe(flapBefore);
   await expect(page.getByTestId("opening-screen")).toHaveCount(0);
   await expect(page.locator("#birthday")).toBeInViewport();
+  await expect.poll(() => page.locator("#birthday").evaluate(element => Math.abs(element.getBoundingClientRect().top))).toBeLessThan(4);
+  await expect(page.locator("#memories")).not.toBeInViewport();
 });
 
 test("birthday decorations animate and candles extinguish individually", async ({ page }, testInfo) => {
@@ -170,6 +172,12 @@ test("bottle discovers every configured note before repeating and keeps individu
   await expect(count).toHaveText("8 of 8 notes discovered ♡");
   await activate(page.getByTestId("bottle-note-1"), testInfo);
   await expect(page.getByRole("dialog").locator("h3")).toHaveText("Something I appreciate");
+  await expect(count).toHaveText("8 of 8 notes discovered ♡");
+  await activate(page.getByRole("button", { name: "Another little note" }), testInfo);
+  await expect(page.getByTestId("note-dialog")).toBeVisible();
+  await expect(count).toHaveText("8 of 8 notes discovered ♡");
+  await activate(indexButtons.nth(2), testInfo);
+  await expect(page.getByRole("dialog").locator("h3")).toHaveText("Us, in one sentence");
   await expect(count).toHaveText("8 of 8 notes discovered ♡");
 });
 

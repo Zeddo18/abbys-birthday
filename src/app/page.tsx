@@ -584,8 +584,14 @@ export default function BirthdayPage() {
           </button>
           <p className="discover-count" data-testid="note-discovery-count" aria-live="polite">{discoveredNoteIds.length} of {config.bottleNotes.length} notes discovered ♡</p>
           <div className="note-index" aria-label="All little notes">
-            {config.bottleNotes.map((note, index) => note.id === 5 && note.title === "A memory to add" ? null : (
-              <button key={note.id} onClick={() => setActiveNote(index)} className="note-index-button" aria-label={"Discover note " + note.id}>
+            {config.bottleNotes.map((note, index) => (
+              <button
+                key={note.id}
+                onClick={() => revealNote(index)}
+                className={"note-index-button " + (discoveredNoteIds.includes(note.id) ? "is-discovered" : "")}
+                aria-label={"Discover note " + note.id + ": " + note.title}
+                aria-pressed={discoveredNoteIds.includes(note.id)}
+              >
                 {note.symbol}
               </button>
             ))}
