@@ -25,7 +25,7 @@ test("opening envelope animates before transitioning to the birthday", async ({ 
 
   const topBefore = await envelope.evaluate((element) => element.getBoundingClientRect().top);
   await expect.poll(
-    () => envelope.evaluate((element) => Math.abs(element.getBoundingClientRect().top - topBefore)),
+    () => envelope.evaluate((element, before) => Math.abs(element.getBoundingClientRect().top - before), topBefore),
     { timeout: 2_500, intervals: [100, 160, 220] }
   ).toBeGreaterThan(0.5);
 
