@@ -61,6 +61,7 @@ export default function BirthdayPage() {
   const audioRef = useRef<HTMLAudioElement>(null);
   const openingTimer = useRef<number | null>(null);
   const bottleTimer = useRef<number | null>(null);
+  const pendingNote = useRef<number | null>(null);
   const giftTimer = useRef<number | null>(null);
   const hugTimer = useRef<number | null>(null);
 
@@ -68,6 +69,8 @@ export default function BirthdayPage() {
   const [opened, setOpened] = useState(false);
   const [candles, setCandles] = useState<boolean[]>(Array(candleCount).fill(true));
   const [letterOpen, setLetterOpen] = useState(false);
+  const [letterClosing, setLetterClosing] = useState(false);
+  const letterExpanded = letterOpen || letterClosing;
   const [letterReading, setLetterReading] = useState(false);
   const [visibleMotionSections, setVisibleMotionSections] = useState<string[]>([]);
   const [activeNote, setActiveNote] = useState<number | null>(null);
@@ -118,7 +121,7 @@ export default function BirthdayPage() {
 
   // Keep the floating controls from covering the letter on small screens.
   useEffect(() => {
-    if (!letterOpen) {
+    if (!letterExpanded) {
       setLetterReading(false);
       return;
     }
@@ -140,7 +143,7 @@ export default function BirthdayPage() {
     const observer = new IntersectionObserver(([entry]) => setLetterReading(entry.isIntersecting));
     observer.observe(paper);
     return () => observer.disconnect();
-  }, [letterOpen]);
+  }, [letterExpanded]);
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -348,17 +351,48 @@ export default function BirthdayPage() {
     return (activeNote + 1) % config.bottleNotes.length;
   };
 
-  const revealAnotherNote = () => revealNote(nextNoteIndex());
-
-  const shakeBottle = () => {
-    if (bottleShaking) return;
-    if (bottleTimer.current !== null) window.clearTimeout(bottleTimer.current);
+  const startBottleShake = (choice: number) => {
+    if (bottleTimer.current !== null) return;
     setBottleShaking(true);
-    const choice = nextNoteIndex();
     bottleTimer.current = window.setTimeout(() => {
+      bottleTimer.current = null;
       setBottleShaking(false);
       revealNote(choice);
     }, reducedMotion ? 0 : 880);
+  };
+
+  const shakeBottle = () => {
+    if (bottleShaking || pendingNote.current !== null) return;
+    startBottleShake(nextNoteIndex());
+  };
+
+  const revealAnotherNote = () => {
+    if (bottleShaking || pendingNote.current !== null) return;
+    pendingNote.current = nextNoteIndex();
+    setActiveNote(null);
+  };
+
+  const handleNoteExit = () => {
+    const choice = pendingNote.current;
+    if (choice === null) return;
+    pendingNote.current = null;
+    document.querySelector('[data-testid="message-bottle"]')?.scrollIntoView({
+      block: "center", behavior: "instant"
+    });
+    startBottleShake(choice);
+  };
+
+  const toggleLetter = () => {
+    if (letterClosing) return;
+    if (!letterOpen) {
+      setLetterOpen(true);
+      return;
+    }
+    setLetterClosing(true);
+    document.querySelector('[data-testid="letter-envelope"]')?.scrollIntoView({
+      block: "start", behavior: "instant"
+    });
+    setLetterOpen(false);
   };
 
   const handleHug = () => {
@@ -698,7 +732,6 @@ export default function BirthdayPage() {
               </figure>
             ) : null)}
           </div>
-          <button className="button button-olive" onClick={() => scrollTo("letter")}>A letter for you <ArrowDown size={16} /></button>
         </div>
       </section>
 
@@ -721,6 +754,7 @@ export default function BirthdayPage() {
             ))}
           </div>
           <p className="video-autoplay-note">Videos play silently when they appear on screen. Use the video controls to turn the sound on.</p>
+          <button className="button button-olive video-letter-button" onClick={() => scrollTo("letter")} data-testid="video-letter-next">A letter for you <ArrowDown size={16} /></button>
         </div>
       </section>
 
@@ -731,10 +765,19 @@ export default function BirthdayPage() {
             <h2>{config.letterHeading}</h2>
             <p>A little letter, tucked inside just for you.</p>
           </div>
-          <div className={"letter-envelope " + (letterOpen ? "letter-is-open" : "")} data-testid="letter-envelope">
+          <div className={"letter-envelope " + (letterExpanded ? "letter-is-open" : "")} data-testid="letter-envelope">
             <div className="letter-envelope-back" />
-            {letterOpen ? (
-              <article className="letter-paper" data-testid="letter-paper">
+            <AnimatePresence initial={false} onExitComplete={() => setLetterClosing(false)}>
+              {letterOpen && (
+              <motion.article
+                key="letter-paper"
+                className="letter-paper"
+                data-testid="letter-paper"
+                initial={reducedMotion ? false : { opacity: 0, y: 30, scale: 0.985 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 30, scale: 0.985 }}
+                transition={{ duration: reducedMotion ? 0 : 0.44, ease: [0.2, 0.8, 0.2, 1] }}
+              >
                 <span className="letter-stamp">♡</span>
                 <p className="letter-dear">Dear {config.herName},</p>
                 {config.letterParagraphs.map((paragraph, index) => (
@@ -742,8 +785,10 @@ export default function BirthdayPage() {
                 ))}
                 <p className="letter-signoff">{config.letterClosing}<br />With love,<br /><span data-testid="letter-signature">{config.senderSignature} ♡</span></p>
                 <div className="letter-flower">✿</div>
-              </article>
-            ) : (
+              </motion.article>
+              )}
+            </AnimatePresence>
+            {!letterExpanded && (
               <div className="letter-cover">
                 <Mail size={35} strokeWidth={1.2} />
                 <span>A letter for {config.herName}</span>
@@ -751,14 +796,14 @@ export default function BirthdayPage() {
               </div>
             )}
             <motion.div
-              className={"letter-flap " + (letterOpen ? "letter-flap-open" : "")}
-              animate={{ rotateX: letterOpen ? -180 : 0 }}
+              className={"letter-flap " + (letterExpanded ? "letter-flap-open" : "")}
+              animate={{ rotateX: letterExpanded ? -180 : 0 }}
               transition={{ duration: reducedMotion ? 0 : 0.72, ease: [0.2, 0.8, 0.2, 1] }}
-              style={{ zIndex: letterOpen ? 1 : 3 }}
+              style={{ zIndex: letterExpanded ? 1 : 3 }}
               data-testid="letter-flap"
             />
           </div>
-          <button className="button button-blush" onClick={() => setLetterOpen((value) => !value)} data-testid="letter-toggle">
+          <button className="button button-blush" onClick={toggleLetter} disabled={letterClosing} aria-expanded={letterOpen} data-testid="letter-toggle">
             {letterOpen ? "Fold the letter ♡" : "Open your letter ♡"}
           </button>
           <button className="text-link light-link" onClick={() => scrollTo("notes")}>There are more little things <ArrowDown size={15} /></button>
@@ -811,6 +856,7 @@ export default function BirthdayPage() {
                     ? { duration: reducedMotion ? 0 : 0.88, ease: "easeInOut" }
                     : { duration: reducedMotion ? 0 : 0.16, ease: "easeOut" }}
                   onClick={() => revealNote(index)}
+                  disabled={bottleShaking}
                   whileTap={reducedMotion ? {} : { scale: 1.05 }}
                   aria-label={"Open note " + note.id + ": " + note.title}
                   data-testid={"bottle-note-" + note.id}
@@ -822,7 +868,7 @@ export default function BirthdayPage() {
             </div>
             <div className="bottle-base" />
           </motion.div>
-          <button className="button button-olive shake-button" onClick={shakeBottle} data-testid="shake-bottle">
+          <button className="button button-olive shake-button" onClick={shakeBottle} disabled={bottleShaking} data-testid="shake-bottle">
             <Sparkles size={17} /> Shake the bottle
           </button>
           <p className="discover-count" data-testid="note-discovery-count" aria-live="polite">{discoveredNoteIds.length} of {config.bottleNotes.length} notes discovered ♡</p>
@@ -831,6 +877,7 @@ export default function BirthdayPage() {
               <button
                 key={note.id}
                 onClick={() => revealNote(index)}
+                disabled={bottleShaking}
                 className={"note-index-button " + (discoveredNoteIds.includes(note.id) ? "is-discovered" : "")}
                 aria-label={"Discover note " + note.id + ": " + note.title}
                 aria-pressed={discoveredNoteIds.includes(note.id)}
@@ -999,7 +1046,7 @@ export default function BirthdayPage() {
         </div>
       </section>
 
-      <AnimatePresence>
+      <AnimatePresence onExitComplete={handleNoteExit}>
         {currentNote && (
           <motion.div
             className="note-modal-backdrop"
@@ -1007,6 +1054,7 @@ export default function BirthdayPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            transition={{ duration: reducedMotion ? 0 : 0.2 }}
             onClick={() => setActiveNote(null)}
             data-testid="note-backdrop"
           >

@@ -846,3 +846,28 @@ body { overflow-x: hidden; }
   65% { transform: translateX(4px) rotate(5deg); }
   82% { transform: translateX(-2px) rotate(-3deg); }
 }
+
+/* Final interaction sequence: videos before letter, stable tap feedback, animated paper. */
+.video-letter-button { margin-top: 24px; }
+.video-autoplay-note { margin-top: 18px; }
+.letter-paper { animation: none; }
+.letter-cover { animation: letter-cover-in .28s ease-out both; }
+@keyframes letter-cover-in { from { opacity: 0; } to { opacity: 1; } }
+.letter-envelope { scroll-margin-top: 20px; }
+.button, .text-link, .modal-done, .modal-close, .note-index-button {
+  touch-action: manipulation;
+  transition: transform .16s ease-out, box-shadow .16s ease-out, background-color .16s ease-out, filter .16s ease-out;
+}
+.button:not(:disabled):active { transform: translateY(3px) scale(.97); filter: brightness(.98); }
+.text-link:not(:disabled):active, .modal-done:not(:disabled):active,
+.modal-close:not(:disabled):active, .note-index-button:not(:disabled):active { transform: scale(.92); }
+.button:disabled, .tiny-note-paper:disabled, .note-index-button:disabled { cursor: default; }
+@media (hover: hover) and (pointer: fine) {
+  .button:not(:disabled):hover { filter: brightness(1.04); }
+  .text-link:hover, .modal-done:hover { filter: brightness(1.1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .button:not(:disabled):active, .text-link:not(:disabled):active,
+  .modal-done:not(:disabled):active, .modal-close:not(:disabled):active,
+  .note-index-button:not(:disabled):active { transform: none; }
+}
