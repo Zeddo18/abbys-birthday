@@ -251,6 +251,20 @@ test("scrapbook cards reveal in view and open a closable lightbox", async ({ pag
   }
 });
 
+test("video memories are rendered with autoplay-safe controls", async ({ page }, testInfo) => {
+  await enterBirthday(page, testInfo);
+  await page.locator("#video-memories").scrollIntoViewIfNeeded();
+  const videos = page.getByTestId("memory-video");
+  await expect(videos).toHaveCount(3);
+  await expect(page.getByTestId("video-memory-card")).toHaveCount(3);
+  for (const video of await videos.all()) {
+    await expect(video).toHaveAttribute("muted", "");
+    await expect(video).toHaveAttribute("playsinline", "");
+    await expect(video).toHaveJSProperty("loop", true);
+    await expect(video).toHaveJSProperty("controls", true);
+  }
+});
+
 test("letter flap opens and the full personal letter is revealed", async ({ page }, testInfo) => {
   await enterBirthday(page, testInfo);
   await page.locator("#letter").scrollIntoViewIfNeeded();
