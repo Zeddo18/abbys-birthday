@@ -50,7 +50,10 @@ async function getAudioPlayCalls(page: Page) {
 }
 
 async function activate(locator: Locator, testInfo: TestInfo) {
-  if ((testInfo.project.name.startsWith("mobile-") || testInfo.project.name.includes("android"))) {
+  if (testInfo.project.name.includes("android")) {
+    // Android regression coverage must use a real, non-forced touch action.
+    await locator.tap();
+  } else if (testInfo.project.name.startsWith("mobile-")) {
     await locator.tap({ force: true });
   } else {
     await locator.click({ force: true });
@@ -99,6 +102,18 @@ test("local MP3 starts synchronously with envelope tap and music controls work",
   const audioBytes = await audioResponse.body();
   expect(audioBytes.length).toBeGreaterThan(1_000_000);
   expect(Array.from(audioBytes.slice(0, 3))).toEqual([0x49, 0x44, 0x33]);
+
+  // Confirm the browser itself recognizes and loads the MP3 metadata.
+  const audioElement = page.getByTestId("birthday-audio");
+  const mp3Support = await audioElement.evaluate((element) => (element as HTMLAudioElement).canPlayType("audio/mpeg"));
+  expect(mp3Support).not.toBe("");
+  await audioElement.evaluate((element) => {
+    const audio = element as HTMLAudioElement;
+    audio.preload = "metadata";
+    audio.load();
+  });
+  await expect.poll(() => audioElement.evaluate((element) => (element as HTMLAudioElement).readyState)).toBeGreaterThanOrEqual(1);
+  await expect.poll(() => audioElement.evaluate((element) => (element as HTMLAudioElement).duration)).toBeGreaterThan(0);
 
   const playCalls = await getAudioPlayCalls(page);
   expect(playCalls).toHaveLength(1);
