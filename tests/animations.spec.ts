@@ -257,6 +257,13 @@ test("video memories are rendered with autoplay-safe controls", async ({ page },
   const videos = page.getByTestId("memory-video");
   await expect(videos).toHaveCount(3);
   await expect(page.getByTestId("video-memory-card")).toHaveCount(3);
+  const next = page.getByTestId("video-letter-next");
+  await expect(page.locator("#memories").getByRole("button", { name: "A letter for you" })).toHaveCount(0);
+  await expect(page.locator("#video-memories").getByTestId("video-letter-next")).toHaveCount(1);
+  expect(await next.evaluate(element => {
+    const card = document.querySelector(".video-memory-card:last-child");
+    return Boolean(card && (card.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING));
+  })).toBe(true);
   for (const video of await videos.all()) {
     await expect(video).toHaveAttribute("muted", "");
     await expect(video).toHaveAttribute("playsinline", "");
@@ -310,6 +317,15 @@ test("letter flap opens and the full personal letter is revealed", async ({ page
   await page.locator("#notes").scrollIntoViewIfNeeded();
   await paper.locator(".letter-dear").scrollIntoViewIfNeeded();
   await expect(paper.locator(".letter-dear")).toBeInViewport();
+  await activate(letterToggle, testInfo);
+  await expect(letterToggle).toHaveAttribute("aria-expanded", "false");
+  await expect(paper).toHaveCount(0);
+  await expect(page.locator(".letter-cover")).toBeVisible();
+  await expect(flap).not.toHaveClass(/letter-flap-open/);
+  await expect(letterToggle).toBeEnabled();
+  await activate(letterToggle, testInfo);
+  await expect(paper).toBeVisible();
+  await expect(paper.locator(".letter-paragraph")).toHaveCount(9);
 });
 
 test("message bottle visibly shakes, moves its notes, and reveals a note", async ({ page }, testInfo) => {
@@ -318,12 +334,15 @@ test("message bottle visibly shakes, moves its notes, and reveals a note", async
 
   const bottle = page.getByTestId("message-bottle");
   const note = page.getByTestId("bottle-note-1");
-  const before = await bottle.evaluate((element) => getComputedStyle(element).transform);
   await activate(page.getByTestId("shake-bottle"), testInfo);
   await expect(bottle).toHaveAttribute("data-shaking", "true");
-  await page.waitForTimeout(240);
-  const during = await bottle.evaluate((element) => getComputedStyle(element).transform);
-  expect(during).not.toBe(before);
+  await expect(bottle).toHaveCSS("animation-name", "birthday-bottle-shake");
+  await expect.poll(() => bottle.evaluate(element => {
+    const transform = getComputedStyle(element).transform;
+    if (transform === "none") return false;
+    const matrix = new DOMMatrixReadOnly(transform);
+    return Math.abs(matrix.b) > 0.025 || Math.abs(matrix.e) > 1;
+  }), { timeout: 650, intervals: [30, 50, 80] }).toBe(true);
   await expect(page.getByTestId("note-dialog")).toBeVisible({ timeout: 4_000 });
   await expect(page.getByTestId("note-dialog")).toContainText("a little note for you");
   await activate(page.getByRole("button", { name: "Close ♡" }), testInfo);
@@ -349,6 +368,9 @@ test("bottle discovers every configured note before repeating and keeps individu
 
   const discovered = new Set(["Birthday rule"]);
   await activate(page.getByRole("button", { name: "Another little note" }), testInfo);
+  await expect(page.getByTestId("message-bottle")).toHaveAttribute("data-shaking", "true");
+  await expect(page.getByTestId("note-dialog")).toHaveCount(0);
+  await expect(page.getByTestId("note-dialog")).toBeVisible();
   const secondTitle = (await page.getByRole("dialog").locator("h3").textContent())?.trim() ?? "";
   expect(secondTitle).not.toBe("");
   expect(discovered.has(secondTitle), "Another little note repeated before all configured notes were discovered").toBe(false);
@@ -374,6 +396,8 @@ test("bottle discovers every configured note before repeating and keeps individu
   await expect(page.getByRole("dialog").locator("h3")).toHaveText("Something I appreciate");
   await expect(count).toHaveText("8 of 8 notes discovered ♡");
   await activate(page.getByRole("button", { name: "Another little note" }), testInfo);
+  await expect(page.getByTestId("message-bottle")).toHaveAttribute("data-shaking", "true");
+  await expect(page.getByTestId("note-dialog")).toHaveCount(0);
   await expect(page.getByTestId("note-dialog")).toBeVisible();
   await expect(count).toHaveText("8 of 8 notes discovered ♡");
   await activate(page.getByRole("button", { name: "Close ♡" }), testInfo);
@@ -387,11 +411,14 @@ test("bottle discovers every configured note before repeating and keeps individu
 test("virtual hug pulses and reveals its message with floating hearts", async ({ page }, testInfo) => {
   await enterBirthday(page, testInfo);
   await page.locator("#hug").scrollIntoViewIfNeeded();
-  await activate(page.getByTestId("hug-heart"), testInfo);
+  const heart = page.getByTestId("hug-heart");
+  await expect(heart.locator("svg")).toHaveCSS("animation-name", "heartbeat");
+  await activate(heart, testInfo);
   await expect(page.getByTestId("hug-message")).toBeVisible();
   await expect(page.getByTestId("hug-particles")).toBeVisible();
   await expect(page.getByTestId("hug-particles").locator(".hug-particle")).toHaveCount(8);
-  expect(await page.getByTestId("hug-heart").locator("svg").evaluate((element) => getComputedStyle(element).animationName)).toContain("heartbeat");
+  await expect(heart).toHaveClass(/heart-hugged/);
+  await expect(heart.locator("svg")).toHaveCSS("animation-name", "none");
 });
 
 test("night sky has animated stars, moon glow, connecting line, and particles", async ({ page }, testInfo) => {

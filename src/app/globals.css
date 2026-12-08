@@ -807,3 +807,67 @@ body { overflow-x: hidden; }
   .letter-paragraph { font-size: 18px; line-height: 1.85; }
   .letter-signoff { font-size: 17px; }
 }
+
+/* Animation polish: the story stays readable and tap targets stay stable. */
+.motion-offscreen .balloon,
+.motion-offscreen .confetti,
+.motion-offscreen .flame,
+.motion-offscreen .heart-sparkle,
+.motion-offscreen .big-heart svg,
+.motion-offscreen .moon,
+.motion-offscreen .night-star,
+.motion-offscreen .sky-particle,
+.motion-offscreen .connected-stars i,
+.motion-offscreen .connected-stars::before { animation-play-state: paused; }
+.heart-hugged svg { animation: none; }
+.message-bottle, .tiny-note-paper, .confetti, .gift-confetti-piece { will-change: auto; }
+@media (hover: none) and (pointer: coarse) {
+  .music-player { animation: none; }
+  .envelope-button, .polaroid-open, .candle-button, .tiny-note-paper,
+  .big-heart, .gift-box, .note-index-button, .letter-section .button { touch-action: manipulation; }
+  .letter-paper { animation-duration: .3s; }
+  .confetti { animation-duration: 5.5s; }
+  .balloon { animation-duration: 6s; }
+  .sky-particle { animation-duration: 9s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .motion-offscreen * { animation: none !important; }
+}
+
+/* Use a finite CSS keyframe for the bottle's explicit shake, independent of idle Motion loops. */
+@media (prefers-reduced-motion: no-preference) {
+  .message-bottle[data-shaking="true"] { animation: birthday-bottle-shake .88s ease-in-out both; }
+}
+@keyframes birthday-bottle-shake {
+  0%, 100% { transform: translateX(0) rotate(0); }
+  15% { transform: translateX(-8px) rotate(-10deg); }
+  32% { transform: translateX(7px) rotate(8deg); }
+  48% { transform: translateX(-6px) rotate(-7deg); }
+  65% { transform: translateX(4px) rotate(5deg); }
+  82% { transform: translateX(-2px) rotate(-3deg); }
+}
+
+/* Final interaction sequence: videos before letter, stable tap feedback, animated paper. */
+.video-letter-button { margin-top: 24px; }
+.video-autoplay-note { margin-top: 18px; }
+.letter-paper { animation: none; }
+.letter-cover { animation: letter-cover-in .28s ease-out both; }
+@keyframes letter-cover-in { from { opacity: 0; } to { opacity: 1; } }
+.letter-envelope { scroll-margin-top: 20px; }
+.button, .text-link, .modal-done, .modal-close, .note-index-button {
+  touch-action: manipulation;
+  transition: transform .16s ease-out, box-shadow .16s ease-out, background-color .16s ease-out, filter .16s ease-out;
+}
+.button:not(:disabled):active { transform: translateY(3px) scale(.97); filter: brightness(.98); }
+.text-link:not(:disabled):active, .modal-done:not(:disabled):active,
+.modal-close:not(:disabled):active, .note-index-button:not(:disabled):active { transform: scale(.92); }
+.button:disabled, .tiny-note-paper:disabled, .note-index-button:disabled { cursor: default; }
+@media (hover: hover) and (pointer: fine) {
+  .button:not(:disabled):hover { filter: brightness(1.04); }
+  .text-link:hover, .modal-done:hover { filter: brightness(1.1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .button:not(:disabled):active, .text-link:not(:disabled):active,
+  .modal-done:not(:disabled):active, .modal-close:not(:disabled):active,
+  .note-index-button:not(:disabled):active { transform: none; }
+}
